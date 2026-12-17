@@ -20,6 +20,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#f7f3ea", width: "device-width", initialScale: 1 };
 
+/** Pages read live settings and inventory from the database, so nothing is prerendered at build time
+ *  (the build must not need DATABASE_URL or other secrets). */
+export const dynamic = "force-dynamic";
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const fx = await getSetting("fx");
   const saved = (await cookies()).get("crs_currency")?.value;
