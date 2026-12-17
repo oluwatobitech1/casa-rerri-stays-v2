@@ -1,0 +1,185 @@
+@import "tailwindcss";
+@import "@fontsource-variable/cormorant-garamond";
+@import "@fontsource-variable/manrope";
+
+/* ──────────────────────────────────────────────────────────────
+   CASA RERRI STAYS — DESIGN TOKENS
+   One source of truth for colour, type, radius, shadow and motion.
+   Documented in docs/DESIGN-SYSTEM.md and rendered at /design-system.
+   ────────────────────────────────────────────────────────────── */
+@theme {
+  /* Surfaces */
+  --color-ivory: #f7f3ea;        /* page ground */
+  --color-linen: #efe8da;        /* alternate band, wells */
+  --color-surface: #ffffff;      /* cards, forms */
+  --color-line: #e3dacb;         /* hairlines, borders */
+  --color-line-strong: #cfc3ae;  /* input borders, dividers */
+
+  /* Ink (deep warm charcoal / brown) */
+  --color-ink: #231d18;          /* headings, primary text */
+  --color-ink-soft: #4f463e;     /* body text */
+  --color-muted: #7a7066;        /* captions, meta */
+  --color-espresso: #2e241d;     /* dark bands, primary buttons */
+  --color-espresso-deep: #1b1511;
+
+  /* Bronze accent */
+  --color-bronze: #a87b45;       /* accents, icons, rules on light */
+  --color-bronze-deep: #84602f;  /* accent text on ivory — passes AA */
+  --color-bronze-soft: #e9dcc6;  /* accent tint backgrounds */
+  --color-gold: #d4b07a;         /* accent on dark grounds */
+
+  /* Status */
+  --color-success: #2f6a4e;
+  --color-success-soft: #e3efe7;
+  --color-danger: #a23a2b;
+  --color-danger-soft: #f6e3df;
+  --color-info: #345a78;
+  --color-info-soft: #e2ebf2;
+  --color-warning: #8a5a12;
+  --color-warning-soft: #f6ead2;
+
+  /* Typography */
+  --font-serif: "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Radius — refined, deliberately small */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* Elevation — warm, low-spread shadows */
+  --shadow-card: 0 1px 2px rgb(35 29 24 / 0.05), 0 4px 16px -6px rgb(35 29 24 / 0.08);
+  --shadow-raised: 0 2px 4px rgb(35 29 24 / 0.06), 0 18px 40px -14px rgb(35 29 24 / 0.22);
+  --shadow-focus: 0 0 0 3px rgb(168 123 69 / 0.35);
+
+  /* Layout */
+  --container-page: 1240px;
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 88px;
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--color-ivory);
+    color: var(--color-ink-soft);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+  }
+  *,
+  *::before,
+  *::after {
+    min-width: 0;
+  }
+  h1, h2, h3, h4 {
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-bronze);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-bronze-soft);
+    color: var(--color-ink);
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
+  }
+}
+
+/* Type scale — used through these utilities so every page shares one hierarchy */
+@utility type-display {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 1.6rem + 4.2vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+}
+@utility type-h1 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+}
+@utility type-h2 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
+  line-height: 1.1;
+}
+@utility type-h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+@utility type-title {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+@utility type-body {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+@utility type-small {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+@utility type-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+@utility type-eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-bronze-deep);
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility scroll-x {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
