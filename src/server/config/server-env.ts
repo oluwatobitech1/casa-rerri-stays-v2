@@ -35,6 +35,10 @@ const schema = z.object({
   EMAIL_FROM: z.string().default("Casa Rerri Stays <bookings@example.invalid>"),
   ADMIN_ALERT_EMAIL: z.string().optional(),
 
+  /** Optional: enables AI answers in the help chat (Anthropic Claude API). Without it the chat gives instant FAQ answers only. */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_MODEL: z.string().default("claude-haiku-5-5"),
+
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),

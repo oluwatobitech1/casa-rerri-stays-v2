@@ -1,5 +1,6 @@
 "use client";
 
+import { preferencesAllowed } from "@/lib/consent";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { CurrencyCode } from "@/lib/types";
 
@@ -23,6 +24,7 @@ export function CurrencyProvider({ children, ngnPerUsd, initial = "NGN" }: { chi
   }, []);
   const setCurrency = useCallback((c: CurrencyCode) => {
     setState(c);
+    if (!preferencesAllowed()) return; // remembered only with the visitor's consent
     try {
       localStorage.setItem(KEY, c);
     } catch {

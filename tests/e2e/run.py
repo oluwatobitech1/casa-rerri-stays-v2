@@ -474,6 +474,101 @@ def t_accounts(browser):
     c.close()
 
 
+@test("Sign-up offer: pop-up invites sign-up, member gets 10% off first booking only, priced on the server")
+def t_signup_offer(browser):
+    c = ORIG_NEW_CONTEXT(viewport={"width": 1366, "height": 900}); c.set_default_timeout(20000)
+    p = c.new_page()
+    p.goto(APP + "/")
+    p.mouse.wheel(0, 2600); p.wait_for_timeout(1200)
+    expect(p.get_by_role("dialog")).to_have_count(0)  # never stacks on top of the cookie banner
+    p.get_by_role("button", name="Accept all").click()
+    p.mouse.wheel(0, -2600); p.mouse.wheel(0, 2600)
+    dlg = p.get_by_role("dialog", name="Create an account and save 10%")
+    expect(dlg).to_be_visible(timeout=15000)
+    expect(dlg.get_by_role("img")).to_be_visible()
+    p.keyboard.press("Escape")
+    expect(dlg).to_have_count(0)
+    p.reload(); p.mouse.wheel(0, 2600); p.wait_for_timeout(1500)
+    expect(p.get_by_role("dialog")).to_have_count(0)  # stays quiet after closing
+    p.goto(APP + "/checkout/CRS-000000-AAAAA"); expect(p.get_by_role("dialog")).to_have_count(0)
+    # fresh visitor accepts the offer
+    p.evaluate("localStorage.clear()")
+    p.goto(APP + "/help"); p.mouse.wheel(0, 2000)
+    p.get_by_role("dialog").get_by_role("link", name="Create free account").click()
+    p.wait_for_url(re.compile(r"/register"))
+    expect(p.get_by_role("dialog")).to_have_count(0)
+    expect(p.get_by_text("Members save 10% on the room price")).to_be_visible()
+    p.fill("#firstName", "Bola"); p.fill("#lastName", "Adeyemi"); p.fill("#email", "bola.member@example.com")
+    p.fill("#password", "Member2027safe"); p.fill("#confirm", "Member2027safe")
+    p.locator("input[name=consent]").check()
+    p.get_by_role("button", name="Create account").click()
+    p.wait_for_url(re.compile(r"/account\?welcome=1"))
+    ref = select_rate(p, "casa-rerri-maitama-apartments", "Studio Apartment", "Room only")
+    row = sql(f"select room_total, discount_percent, discount, taxes, service_charge, total from bookings where reference='{ref}'")[0]
+    room, pct, disc, tax, sc, total = (float(x) for x in row)
+    assert pct == 10 and abs(disc - round(room * 0.10)) <= 1, row
+    assert abs(total - (room - disc + tax + sc)) < 1 and abs(tax - round((room - disc) * 0.075)) <= 1, row
+    fill_guest(p, last="Adeyemi", email="bola.member@example.com")
+    expect(p.get_by_text("Member discount (10%)")).to_be_visible()
+    pay(p, "paystack")
+    p.wait_for_url(re.compile(r"/booking/confirmation/" + ref), timeout=60000)
+    assert float(one(f"select amount_paid from payment_attempts where reference='CRSPAY-{ref}-1'")) == total
+    m = sql(f"select markup, service_charge, gateway_fee, margin, discount from bookings where reference='{ref}'")[0]
+    mk, scc, fee, mg, d = (float(x) for x in m)
+    assert abs(mg - (mk - d + scc - fee)) < 0.02, m
+    # second booking: no discount (first booking only)
+    ref2 = select_rate(p, "casa-rerri-maitama-apartments", "Studio Apartment", "Room only")
+    assert float(one(f"select discount from bookings where reference='{ref2}'")) == 0
+    # guests never get it
+    g = ORIG_NEW_CONTEXT().new_page()
+    g.add_init_script("localStorage.setItem('crs_signup_offer_seen', String(Date.now()))")
+    ref3 = select_rate(g, "casa-rerri-maitama-apartments", "Studio Apartment", "Room only")
+    assert float(one(f"select discount from bookings where reference='{ref3}'")) == 0
+    g.context.close(); c.close()
+
+
+@test("Cookies and chat: consent banner choices are respected; help chat answers from help pages; API validates input")
+def t_cookies_chat(browser):
+    c = ORIG_NEW_CONTEXT(viewport={"width": 1366, "height": 900}); c.set_default_timeout(20000)
+    c.add_init_script("try { localStorage.setItem('crs_signup_offer_seen', String(Date.now())) } catch (e) {}")
+    p = c.new_page()
+    p.goto(APP + "/")
+    banner = p.get_by_role("region", name="Cookie choices")
+    expect(banner).to_be_visible()
+    expect(p.get_by_role("button", name="Open help chat")).to_have_count(0)  # waits for the cookie choice
+    banner.get_by_role("button", name="Essential only").click()
+    expect(banner).to_have_count(0)
+    cookies = {k["name"]: k["value"] for k in c.cookies()}
+    assert cookies.get("crs_consent") == "essential", cookies
+    p.locator("header").get_by_role("button", name=re.compile("Change currency")).click()
+    p.get_by_role("menuitemradio", name=re.compile("USD")).click()
+    assert "crs_currency" not in {k["name"] for k in c.cookies()}  # preference not stored without consent
+    p.reload()
+    expect(p.get_by_role("region", name="Cookie choices")).to_have_count(0)
+    p.get_by_role("button", name="Cookie settings").click()
+    p.get_by_role("region", name="Cookie choices").get_by_role("button", name="Accept all").click()
+    assert {k["name"]: k["value"] for k in c.cookies()}.get("crs_consent") == "all"
+    p.goto(APP + "/legal/cookies")
+    expect(p.get_by_role("heading", level=1)).to_have_text("Cookies policy")
+    # help chat (instant answers — no AI key in tests)
+    p.get_by_role("button", name="Open help chat").click()
+    chat = p.get_by_role("dialog", name="Help chat")
+    expect(chat.get_by_text("Instant answers from our help pages")).to_be_visible()
+    chat.get_by_role("button", name="How do I book a stay?").click()
+    expect(chat.get_by_text(re.compile("Search by city, area or hotel name"))).to_be_visible()
+    chat.get_by_label("Your question").fill("how long is the room held")
+    chat.get_by_label("Your question").press("Enter")
+    expect(chat.get_by_text(re.compile("held for 20 minutes"))).to_be_visible()
+    chat.get_by_label("Your question").fill("qwzx plmok")
+    chat.get_by_role("button", name="Send").click()
+    expect(chat.get_by_role("link", name="send us a message")).to_have_attribute("href", "/contact")
+    r = p.request.post(APP + "/api/chat", data={"messages": [{"role": "assistant", "content": "hi"}]})
+    assert r.status == 400, r.status
+    r = p.request.post(APP + "/api/chat", data={"messages": [{"role": "user", "content": "x" * 5000}]})
+    assert r.status == 400, r.status
+    c.close()
+
+
 @test("Contact form creates a support ticket; WhatsApp button uses configured number with booking ref")
 def t_contact(ctx, admin_ctx):
     p = ctx.new_page()
@@ -482,15 +577,22 @@ def t_contact(ctx, admin_ctx):
     p.get_by_role("button", name="Send message").click()
     expect(p.get_by_text("Message received")).to_be_visible()
     assert one("select count(*) from support_tickets where email='chidi@example.com'") == "1"
+    p.get_by_role("button", name="Open help chat").click()
     assert p.locator("a[href^='https://wa.me']").count() == 0  # hidden until configured
+    p.get_by_role("button", name="Close chat").click()
     a = admin_ctx.new_page()
     a.goto(APP + "/admin/content")
     a.fill("[name=whatsappNumber]", "+234 801 234 5678"); a.fill("[name=supportEmail]", "help@casarerri.test")
     a.get_by_role("button", name="Save contact details").click()
     expect(a.get_by_text("Contact details updated across the site.")).to_be_visible()
-    p.goto(APP + "/booking")
-    href = p.locator("a[href^='https://wa.me']").get_attribute("href")
-    assert href.startswith("https://wa.me/2348012345678"), href
+    ref = one("select reference from bookings where guest_email='ada.okafor@example.com' and status <> 'draft' order by created_at limit 1")
+    assert ref and ref.startswith("CRS-"), ref
+    p.goto(APP + f"/booking/{ref}")
+    expect(p.get_by_text(ref).first).to_be_visible()
+    p.get_by_role("button", name="Open help chat").click()
+    wa = p.get_by_role("link", name=re.compile("Chat with a person on WhatsApp"))
+    href = wa.get_attribute("href")
+    assert href.startswith("https://wa.me/2348012345678") and ref in urllib.parse.unquote(href), href
     a.close(); p.close()
 
 
@@ -537,7 +639,7 @@ def t_redesign(ctx, admin_ctx):
     f.locator("#newsletter-email").fill("news-e2e@example.com")
     f.get_by_role("button", name="Subscribe").click()
     expect(f.get_by_role("alert")).to_contain_text("Tick the box")
-    f.locator("[name=consent]").check()
+    f.locator("[name=newsletterConsent]").check()
     f.get_by_role("button", name="Subscribe").click()
     expect(p.get_by_text("you’re on the list")).to_be_visible()
     assert one("select count(*) from newsletter_subscribers where email='news-e2e@example.com'") == "1"
@@ -605,6 +707,14 @@ def main():
     stub.start()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        # the sign-up pop-up would cover pages in unrelated scenarios; its own scenario uses ORIG_NEW_CONTEXT
+        global ORIG_NEW_CONTEXT
+        ORIG_NEW_CONTEXT = browser.new_context
+        def quiet_context(*a, **k):
+            cx = ORIG_NEW_CONTEXT(*a, **k)
+            cx.add_init_script("try { localStorage.setItem('crs_signup_offer_seen', String(Date.now())); document.cookie = 'crs_consent=all; path=/' } catch (e) {}")
+            return cx
+        browser.new_context = quiet_context
         state = {}
         ctx = browser.new_context(viewport={"width": 1366, "height": 900}, locale="en-GB")
         ctx.set_default_timeout(20000)
@@ -628,6 +738,8 @@ def main():
         t_rbac(browser)
         t_accounts(browser)
         t_contact(ctx, admin_ctx)
+        t_signup_offer(browser)
+        t_cookies_chat(browser)
         t_home_content(ctx, admin_ctx)
         t_redesign(ctx, admin_ctx)
         t_links(ctx)
