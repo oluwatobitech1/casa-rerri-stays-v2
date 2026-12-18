@@ -98,7 +98,7 @@ def pay(page, gateway=None, outcome_link="#pay"):
 def t_search(ctx):
     p = ctx.new_page()
     p.goto(APP + "/")
-    expect(p.get_by_role("heading", level=1)).to_contain_text("Find your perfect stay")
+    expect(p.get_by_role("heading", level=1)).to_contain_text("Find Your Perfect Stay")
     p.fill("input[role=combobox]", "Lag")
     p.get_by_role("option", name=re.compile("Lagos")).first.click()
     p.get_by_role("button", name="Search hotels").click()
@@ -525,6 +525,39 @@ def t_home_content(ctx, admin_ctx):
     a.close(); p.close()
 
 
+@test("Redesign: help page, newsletter sign-up stored, type tabs filter results, admin suppliers page")
+def t_redesign(ctx, admin_ctx):
+    p = ctx.new_page()
+    p.goto(APP + "/help")
+    expect(p.get_by_role("heading", level=1)).to_have_text("How can we help?")
+    p.get_by_text("How long is my room held while I pay?").click()
+    expect(p.get_by_text("held for 20 minutes")).to_be_visible()
+    p.goto(APP + "/")
+    f = p.locator("form", has=p.locator("#newsletter-email"))
+    f.locator("#newsletter-email").fill("news-e2e@example.com")
+    f.get_by_role("button", name="Subscribe").click()
+    expect(f.get_by_role("alert")).to_contain_text("Tick the box")
+    f.locator("[name=consent]").check()
+    f.get_by_role("button", name="Subscribe").click()
+    expect(p.get_by_text("you’re on the list")).to_be_visible()
+    assert one("select count(*) from newsletter_subscribers where email='news-e2e@example.com'") == "1"
+    p.goto(APP + "/")
+    p.get_by_role("tab", name="Apartments").click()
+    p.get_by_label("Destination, city or hotel").fill("Lagos")
+    p.keyboard.press("Escape")
+    p.get_by_role("search", name="Search hotels").get_by_role("button", name="Search hotels").click()
+    p.wait_for_url(re.compile(r"type="))
+    expect(p.get_by_role("heading", level=1)).to_contain_text("Lagos")
+    a = admin_ctx.new_page()
+    a.goto(APP + "/admin/suppliers")
+    expect(a.get_by_role("heading", level=1)).to_have_text("Suppliers")
+    expect(a.get_by_text("Not configured").first).to_be_visible()
+    assert "HOTELBEDS_SECRET=" not in a.content()
+    a.goto(APP + "/admin/content")
+    expect(a.get_by_text("news-e2e@example.com")).to_be_visible()
+    p.close(); a.close()
+
+
 @test("Links and pages: crawl internal links (no 4xx/5xx), sitemap, robots, health, security headers")
 def t_links(ctx):
     p = ctx.new_page()
@@ -596,6 +629,7 @@ def main():
         t_accounts(browser)
         t_contact(ctx, admin_ctx)
         t_home_content(ctx, admin_ctx)
+        t_redesign(ctx, admin_ctx)
         t_links(ctx)
         t_responsive(browser, state, admin_storage)
         browser.close()

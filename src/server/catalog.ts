@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gt, inArray, min } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, min } from "drizzle-orm";
 import { cache } from "react";
 import type { Destination, HotelWithRooms, PhotoTone, PricedRate, PricedRoom, PublicHotel, SearchCriteria, SearchResult, SourceId } from "@/lib/types";
 import { db, schema } from "./db/client";
@@ -174,9 +174,21 @@ export async function activePropertySlugs(): Promise<{ slug: string; updatedAt: 
 }
 
 /** Featured own-inventory stays with a "from, per night" price (after markup, before taxes). */
-export async function featuredHotels(limit = 6): Promise<{ hotel: PublicHotel; fromNightly: number }[]> {
+export async function featuredHotels(limit = 6, opts: { featuredOnly?: boolean; source?: "casa-rerri" | "partner" } = {}): Promise<{ hotel: PublicHotel; fromNightly: number }[]> {
   const ctx = await pricingContext();
-  const props = await db.select().from(schema.properties).where(and(eq(schema.properties.status, "active"), eq(schema.properties.featured, true))).limit(limit);
+  const { featuredOnly = true, source } = opts;
+  const props = await db
+    .select()
+    .from(schema.properties)
+    .where(
+      and(
+        eq(schema.properties.status, "active"),
+        featuredOnly ? eq(schema.properties.featured, true) : undefined,
+        source ? eq(schema.properties.source, source) : undefined,
+      ),
+    )
+    .orderBy(desc(schema.properties.featured), schema.properties.name)
+    .limit(limit);
   if (!props.length) return [];
   const ids = props.map((p) => p.id);
   const [imgs, mins] = await Promise.all([

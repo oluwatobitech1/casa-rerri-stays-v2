@@ -55,68 +55,55 @@ export function Header({
       <header
         ref={headerRef}
         className={cn(
-          "sticky top-0 z-40 border-b bg-ivory/92 backdrop-blur-md transition-[border-color,box-shadow] duration-200",
-          scrolled
-            ? "border-line shadow-[0_6px_24px_-18px_rgb(35_29_24/0.35)]"
-            : "border-transparent",
+          "sticky top-0 z-40 bg-navy text-white transition-shadow duration-200",
+          scrolled && "shadow-[0_8px_24px_-12px_rgb(6_19_56/0.55)]",
         )}
       >
         <div className="container-page flex h-[72px] items-center justify-between gap-6">
-          <Logo />
+          <div className="flex items-center gap-8">
+            <Logo inverse />
+            <nav aria-label="Main" className="hidden lg:block">
+              <ul className="flex items-center gap-1">
+                {PRIMARY_NAV.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={isActive(item.href) ? "page" : undefined}
+                      className={cn(
+                        "relative inline-flex h-10 items-center whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-[0.9375rem] font-semibold text-white/80 transition-colors hover:bg-white/8 hover:text-white",
+                        "after:absolute after:inset-x-3 after:-bottom-[15px] after:h-[3px] after:rounded-full after:bg-gold after:opacity-0 aria-[current=page]:text-white aria-[current=page]:after:opacity-100",
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
 
-          <nav aria-label="Main" className="hidden xl:block">
-            <ul className="flex items-center gap-1">
-              {PRIMARY_NAV.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={isActive(item.href) ? "page" : undefined}
-                    className={cn(
-                      "relative inline-flex h-10 items-center whitespace-nowrap px-3 text-[0.9375rem] font-medium text-ink-soft transition-colors hover:text-ink",
-                      "after:absolute after:inset-x-3 after:bottom-1.5 after:h-px after:scale-x-0 after:bg-bronze after:transition-transform aria-[current=page]:text-ink aria-[current=page]:after:scale-x-100",
-                    )}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="hidden items-center gap-2 xl:flex">
-            <CurrencySwitch className="hidden 2xl:inline-flex" />
+          <div className="hidden items-center gap-2.5 lg:flex">
+            <CurrencySwitch tone="dark" />
             {user ? (
               <details className="group relative">
-                <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-sm)] px-2 text-[0.9375rem] font-medium text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden">
+                <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-sm)] border border-white/25 px-3 text-[0.9375rem] font-semibold text-white hover:bg-white/8 [&::-webkit-details-marker]:hidden">
                   <UserRound size={18} aria-hidden />
                   {user.firstName}
                 </summary>
-                <div className="absolute right-0 z-40 mt-2 w-56 rounded-[var(--radius-md)] border border-line bg-surface p-1.5 shadow-[var(--shadow-raised)]">
-                  <Link
-                    href="/my-bookings"
-                    className="flex h-10 items-center rounded px-3 text-[0.9375rem] text-ink hover:bg-linen"
-                  >
+                <div className="absolute right-0 z-40 mt-2 w-56 rounded-[var(--radius-md)] border border-line bg-surface p-1.5 text-ink shadow-[var(--shadow-raised)]">
+                  <Link href="/my-bookings" className="flex h-10 items-center rounded-[6px] px-3 text-[0.9375rem] hover:bg-linen">
                     My bookings
                   </Link>
-                  <Link
-                    href="/account"
-                    className="flex h-10 items-center rounded px-3 text-[0.9375rem] text-ink hover:bg-linen"
-                  >
+                  <Link href="/account" className="flex h-10 items-center rounded-[6px] px-3 text-[0.9375rem] hover:bg-linen">
                     Profile
                   </Link>
                   {user.isStaff && (
-                    <Link
-                      href="/admin"
-                      className="flex h-10 items-center gap-2 rounded px-3 text-[0.9375rem] text-ink hover:bg-linen"
-                    >
+                    <Link href="/admin" className="flex h-10 items-center gap-2 rounded-[6px] px-3 text-[0.9375rem] hover:bg-linen">
                       <LayoutDashboard size={16} aria-hidden /> Admin
                     </Link>
                   )}
                   <form action={signOut}>
-                    <button
-                      type="submit"
-                      className="flex h-10 w-full items-center gap-2 rounded px-3 text-left text-[0.9375rem] text-ink hover:bg-linen"
-                    >
+                    <button type="submit" className="flex h-10 w-full items-center gap-2 rounded-[6px] px-3 text-left text-[0.9375rem] hover:bg-linen">
                       <LogOut size={16} aria-hidden /> Sign out
                     </button>
                   </form>
@@ -126,46 +113,35 @@ export function Header({
               <>
                 <Link
                   href="/login"
-                  className="inline-flex h-10 items-center gap-2 whitespace-nowrap px-2 text-[0.9375rem] font-medium text-ink-soft hover:text-ink"
+                  className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] border border-white/30 px-4 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-white/8"
                 >
-                  <UserRound size={18} aria-hidden />
                   Sign in
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex h-10 items-center whitespace-nowrap px-2 text-[0.9375rem] font-medium text-ink-soft hover:text-ink"
+                  className="inline-flex h-10 items-center whitespace-nowrap rounded-[var(--radius-sm)] bg-white px-4 text-[0.9375rem] font-semibold text-navy transition-colors hover:bg-gold-light"
                 >
-                  Create account
+                  Register
                 </Link>
               </>
             )}
-            <ButtonLink href="/search" variant="accent">
-              Book your stay
-            </ButtonLink>
           </div>
 
-          <div className="flex items-center gap-2 xl:hidden">
-            <ButtonLink
-              href="/search"
-              variant="accent"
-              size="sm"
-              className="hidden sm:inline-flex"
-            >
-              Book your stay
-            </ButtonLink>
+          <div className="flex items-center gap-2 lg:hidden">
+            {!user && (
+              <Link href="/login" className="hidden h-10 items-center rounded-[var(--radius-sm)] border border-white/30 px-3.5 text-[0.875rem] font-semibold text-white sm:inline-flex">
+                Sign in
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="grid size-11 place-items-center rounded-[var(--radius-sm)] text-ink hover:bg-linen"
+              className="grid size-11 place-items-center rounded-[var(--radius-sm)] text-white hover:bg-white/10"
             >
-              {open ? (
-                <X size={22} aria-hidden />
-              ) : (
-                <Menu size={22} aria-hidden />
-              )}
+              {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
             </button>
           </div>
         </div>
@@ -176,7 +152,7 @@ export function Header({
         id="mobile-menu"
         hidden={!open}
         style={{ top: sheetTop }}
-        className="fixed inset-x-0 bottom-0 z-40 overflow-y-auto border-t border-line bg-ivory xl:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 overflow-y-auto bg-surface lg:hidden"
       >
         <nav aria-label="Mobile" className="container-page flex flex-col py-6">
           {PRIMARY_NAV.map((item) => (
@@ -185,14 +161,14 @@ export function Header({
               href={item.href}
               onClick={() => setOpen(false)}
               aria-current={isActive(item.href) ? "page" : undefined}
-              className="flex h-14 items-center border-b border-line font-serif text-[1.625rem] font-medium text-ink aria-[current=page]:text-bronze-deep"
+              className="flex h-14 items-center border-b border-line text-[1.25rem] font-bold text-ink aria-[current=page]:text-deep-blue"
             >
               {item.label}
             </Link>
           ))}
           <div className="mt-8 flex flex-col gap-3">
-            <ButtonLink href="/search" variant="accent" size="lg" fullWidth>
-              Book your stay
+            <ButtonLink href="/search" variant="primary" size="lg" fullWidth>
+              Find a stay
             </ButtonLink>
             {user ? (
               <>
@@ -238,7 +214,7 @@ export function Header({
                   size="lg"
                   fullWidth
                 >
-                  Create account
+                  Register
                 </ButtonLink>
               </>
             )}

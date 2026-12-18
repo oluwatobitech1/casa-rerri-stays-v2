@@ -38,7 +38,7 @@ export function FilterSidebar({ value, onChange, results }: { value: SearchFilte
   return (
     <div>
       <div className="mb-5 flex items-center justify-between">
-        <h2 className="font-serif text-[1.5rem] font-semibold text-ink">Filter by</h2>
+        <h2 className="text-[1.5rem] font-bold text-ink">Filter by</h2>
         {active && (
           <button type="button" onClick={() => onChange(EMPTY_FILTERS)} className="text-[0.875rem] font-semibold text-bronze-deep hover:underline">
             Clear all

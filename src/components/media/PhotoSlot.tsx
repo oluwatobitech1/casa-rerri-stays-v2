@@ -10,12 +10,12 @@ import { cn } from "@/lib/cn";
  * photography is uploaded (PRD "Before Day 1": brand assets and photos).
  */
 const tones: Record<PhotoTone, string> = {
-  dusk: "radial-gradient(120% 90% at 85% 10%, rgb(222 170 104 / 0.55), transparent 55%), linear-gradient(165deg, #6a4c33 0%, #3a2b20 55%, #221a14 100%)",
-  linen: "radial-gradient(110% 80% at 20% 0%, rgb(255 255 255 / 0.6), transparent 60%), linear-gradient(170deg, #ece3d2 0%, #d9c9ad 100%)",
-  stone: "radial-gradient(110% 80% at 80% 0%, rgb(255 255 255 / 0.45), transparent 60%), linear-gradient(170deg, #d3cabb 0%, #a99d8b 100%)",
-  sage: "radial-gradient(110% 80% at 75% 5%, rgb(244 236 214 / 0.5), transparent 60%), linear-gradient(170deg, #b3b9a2 0%, #6e7862 100%)",
-  clay: "radial-gradient(110% 80% at 80% 5%, rgb(250 220 180 / 0.55), transparent 60%), linear-gradient(170deg, #cf9f77 0%, #8a5c3b 100%)",
-  night: "radial-gradient(90% 70% at 70% 15%, rgb(212 176 122 / 0.35), transparent 60%), linear-gradient(170deg, #343845 0%, #15171d 100%)",
+  dusk: "radial-gradient(120% 90% at 85% 10%, rgb(217 173 85 / 0.38), transparent 55%), linear-gradient(165deg, #173a7a 0%, #0a1f4d 55%, #061338 100%)",
+  linen: "radial-gradient(110% 80% at 20% 0%, rgb(255 255 255 / 0.7), transparent 60%), linear-gradient(170deg, #eef1f6 0%, #d6dce7 100%)",
+  stone: "radial-gradient(110% 80% at 80% 0%, rgb(255 255 255 / 0.5), transparent 60%), linear-gradient(170deg, #d5dbe5 0%, #9aa6b8 100%)",
+  sage: "radial-gradient(110% 80% at 75% 5%, rgb(233 199 127 / 0.3), transparent 60%), linear-gradient(170deg, #5a7d8c 0%, #2c4a5e 100%)",
+  clay: "radial-gradient(110% 80% at 80% 5%, rgb(255 244 214 / 0.55), transparent 60%), linear-gradient(170deg, #e9c77f 0%, #b8862f 100%)",
+  night: "radial-gradient(90% 70% at 70% 15%, rgb(217 173 85 / 0.28), transparent 60%), linear-gradient(170deg, #0b347a 0%, #040c26 100%)",
 };
 const darkTones: PhotoTone[] = ["dusk", "night", "clay", "sage"];
 
@@ -44,7 +44,7 @@ export function PhotoSlot({
           {/* window-light lines give the empty frame depth */}
           <div
             className="absolute inset-0 opacity-[0.16]"
-            style={{ backgroundImage: `repeating-linear-gradient(115deg, transparent 0 46px, ${dark ? "#f3e6cf" : "#ffffff"} 46px 47px)` }}
+            style={{ backgroundImage: `repeating-linear-gradient(115deg, transparent 0 46px, ${dark ? "#e9c77f" : "#ffffff"} 46px 47px)` }}
             aria-hidden
           />
           {caption && (

@@ -548,3 +548,17 @@ export const testimonials = pgTable("testimonials", {
   sort: integer("sort").notNull().default(0),
   createdAt: created(),
 });
+
+/** Newsletter sign-ups from the homepage. Stored only; no email is sent until an email provider is configured. */
+export const newsletterSubscribers = pgTable(
+  "newsletter_subscribers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    source: text("source").notNull().default("homepage"),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull().defaultNow(),
+    unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex("newsletter_email_uq").on(sql`lower(${t.email})`)],
+);

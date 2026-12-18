@@ -11,11 +11,11 @@ const base =
   "focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] disabled:opacity-45 disabled:pointer-events-none select-none";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-espresso text-ivory hover:bg-espresso-deep border border-espresso",
-  accent: "bg-bronze text-white hover:bg-bronze-deep border border-bronze hover:border-bronze-deep",
+  primary: "bg-navy text-white hover:bg-navy-2 border border-navy hover:border-navy-2",
+  accent: "bg-gold text-navy hover:bg-gold-light border border-gold hover:border-gold-light",
   secondary: "bg-surface text-ink border border-line-strong hover:border-ink",
   ghost: "bg-transparent text-ink hover:bg-linen border border-transparent",
-  inverse: "bg-ivory text-ink hover:bg-white border border-ivory",
+  inverse: "bg-white text-navy hover:bg-ivory border border-white",
 };
 
 const sizes: Record<ButtonSize, string> = {

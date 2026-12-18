@@ -9,12 +9,12 @@ import type { Booking } from "./db/schema";
  */
 const FONT_DIR = path.join(process.cwd(), "assets", "fonts");
 const F = {
-  serif: path.join(FONT_DIR, "cormorant-garamond-latin-600-normal.woff"),
   sans: path.join(FONT_DIR, "manrope-latin-400-normal.woff"),
   sansSemi: path.join(FONT_DIR, "manrope-latin-600-normal.woff"),
   sansBold: path.join(FONT_DIR, "manrope-latin-700-normal.woff"),
 };
-const C = { ink: "#231d18", soft: "#4f463e", muted: "#7a7066", line: "#e3dacb", bronze: "#a87b45", dark: "#1b1511", gold: "#d4b07a", ivory: "#f7f3ea", green: "#2f6a4e" };
+const C = { ink: "#18243b", soft: "#344054", muted: "#667085", line: "#e5e7eb", bronze: "#b8862f", dark: "#061338", gold: "#d9ad55", ivory: "#f6f7fa", green: "#127a4b" };
+const LOGO_ON_DARK = path.join(process.cwd(), "assets", "brand", "logo-white.png");
 
 function money(n: number, c: string) {
   return new Intl.NumberFormat(c === "NGN" ? "en-NG" : "en-US", { style: "currency", currency: c, minimumFractionDigits: c === "NGN" ? 0 : 2, maximumFractionDigits: c === "NGN" ? 0 : 2 }).format(n).replace("₦", "NGN ");
@@ -23,7 +23,7 @@ const longDate = (d: string) => new Intl.DateTimeFormat("en-GB", { weekday: "sho
 
 function doc(title: string) {
   const d = new PDFDocument({ size: "A4", margin: 50, info: { Title: title, Author: "Casa Rerri Stays" } });
-  d.registerFont("serif", F.serif);
+  d.registerFont("serif", F.sansBold);
   d.registerFont("sans", F.sans);
   d.registerFont("semi", F.sansSemi);
   d.registerFont("bold", F.sansBold);
@@ -32,8 +32,7 @@ function doc(title: string) {
 
 function header(d: PDFKit.PDFDocument, label: string, right: string[]) {
   d.rect(0, 0, d.page.width, 110).fill(C.dark);
-  d.fillColor(C.ivory).font("serif").fontSize(26).text("Casa Rerri", 50, 38);
-  d.fillColor(C.gold).font("semi").fontSize(8).text("S T A Y S", 51, 70, { characterSpacing: 2 });
+  d.image(LOGO_ON_DARK, 50, 36, { width: 170 });
   d.fillColor(C.gold).font("semi").fontSize(10).text(label, 300, 40, { width: 245, align: "right" });
   d.fillColor(C.ivory).font("sans").fontSize(10);
   right.forEach((line, i) => d.text(line, 300, 58 + i * 14, { width: 245, align: "right" }));

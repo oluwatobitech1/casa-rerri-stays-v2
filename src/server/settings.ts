@@ -19,6 +19,8 @@ export interface SettingsMap {
     socials: { instagram: string; facebook: string; x: string; linkedin: string };
   };
   booking: { holdMinutes: number; maxRooms: number; maxNights: number };
+  /** Homepage hero photograph (uploaded in Admin → Content). Null shows the navy hero without a photo. */
+  homepage: { heroImageUrl: string | null; heroImageAlt: string };
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -34,6 +36,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
     socials: { instagram: "", facebook: "", x: "", linkedin: "" },
   },
   booking: { holdMinutes: 20, maxRooms: 5, maxNights: 30 },
+  homepage: { heroImageUrl: null, heroImageAlt: "" },
 };
 
 export async function getSetting<K extends keyof SettingsMap>(key: K): Promise<SettingsMap[K]> {

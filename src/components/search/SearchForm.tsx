@@ -24,6 +24,7 @@ export function SearchForm({
   targetPath = "/search",
   hideDestination = false,
   suggestions,
+  extraParams,
 }: {
   initial?: Partial<SearchCriteria>;
   variant?: "hero" | "compact" | "panel";
@@ -33,6 +34,8 @@ export function SearchForm({
   targetPath?: string;
   hideDestination?: boolean;
   suggestions?: Suggestion[];
+  /** Extra query parameters carried into the results (e.g. a property-type tab). */
+  extraParams?: Record<string, string>;
 }) {
   const router = useRouter();
   const [c, setC] = useState<SearchCriteria>(() => ({
@@ -51,7 +54,8 @@ export function SearchForm({
     const found = validateCriteria(c);
     setErrors(found);
     if (Object.keys(found).length) return;
-    router.push(`${targetPath}?${criteriaToQuery(c)}`);
+    const extra = extraParams ? Object.entries(extraParams).filter(([, v]) => v).map(([k, v]) => `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("") : "";
+    router.push(`${targetPath}?${criteriaToQuery(c)}${extra}`);
     onSubmitted?.();
   };
 
@@ -63,7 +67,7 @@ export function SearchForm({
       aria-label="Search hotels"
       className={cn(
         "grid gap-4",
-        variant === "hero" && "rounded-[var(--radius-md)] bg-surface p-5 shadow-[var(--shadow-raised)] sm:p-6 lg:grid-cols-[1.35fr_1.5fr_1.1fr_auto] lg:items-start lg:gap-3",
+        variant === "hero" && "rounded-[var(--radius-lg)] bg-surface p-4 shadow-[var(--shadow-raised)] sm:p-5 lg:grid-cols-[1.35fr_1.5fr_1.1fr_auto] lg:items-start lg:gap-3",
         variant === "compact" && "md:grid-cols-2 xl:grid-cols-[1.3fr_1.5fr_1.1fr_auto] xl:items-start",
         className,
       )}
