@@ -6,6 +6,7 @@ export function PriceBreakdownCard({ b, title = "Price breakdown", paid = false 
   const m = (n: number) => formatMoney(n, b.currency);
   const rows = [
     { k: `Room rate (${plural(b.rooms, "room")} × ${plural(b.nights, "night")})`, v: b.roomTotal },
+    ...(b.discount > 0 ? [{ k: `Member discount (${b.discountPercent}%)`, v: -b.discount, discount: true }] : []),
     { k: "Taxes (VAT)", v: b.taxes },
     { k: "Service charge", v: b.serviceCharge },
   ];
@@ -16,7 +17,7 @@ export function PriceBreakdownCard({ b, title = "Price breakdown", paid = false 
         {rows.map((r) => (
           <div key={r.k} className="flex justify-between gap-4">
             <dt className="text-ink-soft">{r.k}</dt>
-            <dd className="font-medium tabular-nums text-ink">{m(r.v)}</dd>
+            <dd className={"discount" in r ? "font-semibold tabular-nums text-success" : "font-medium tabular-nums text-ink"}>{r.v < 0 ? `− ${m(-r.v)}` : m(r.v)}</dd>
           </div>
         ))}
         <div className="flex items-end justify-between gap-4 border-t border-line pt-4">

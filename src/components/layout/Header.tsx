@@ -1,96 +1,64 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LayoutDashboard, LogOut, Menu, UserRound, X } from "lucide-react";
+import { BedDouble, Building, CircleHelp, Hotel, LayoutDashboard, LogOut, MapPin, Menu, Tag, UserRound, X } from "lucide-react";
 import { signOut } from "@/app/actions/session";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { CurrencyMenu } from "./CurrencyMenu";
 import { CurrencySwitch } from "./CurrencySwitch";
 import { Logo } from "./Logo";
-import { PRIMARY_NAV } from "./navigation";
+import { CATEGORY_NAV, PRIMARY_NAV } from "./navigation";
 
-export function Header({
-  user,
-}: {
-  user: { firstName: string; isStaff: boolean } | null;
-}) {
+const ICONS = { bed: BedDouble, hotel: Hotel, apartment: Building, pin: MapPin, tag: Tag } as const;
+
+/** Booking.com-style header: navy bar with account actions, then a row of category pills. Hotel stays only. */
+export function Header({ user }: { user: { firstName: string; isStaff: boolean } | null }) {
   const pathname = usePathname();
+  const params = useSearchParams();
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => setOpen(false), [pathname]);
-
   const headerRef = useRef<HTMLElement>(null);
-  const [sheetTop, setSheetTop] = useState(72);
+  const [sheetTop, setSheetTop] = useState(64);
+
+  useEffect(() => setOpen(false), [pathname, params]);
   useEffect(() => {
-    if (open && headerRef.current)
-      setSheetTop(
-        Math.max(
-          0,
-          Math.round(headerRef.current.getBoundingClientRect().bottom),
-        ),
-      );
+    if (open && headerRef.current) setSheetTop(Math.max(0, Math.round(headerRef.current.getBoundingClientRect().bottom)));
     document.body.style.overflow = open ? "hidden" : "";
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const isActive = (href: string) =>
-    href === "/"
-      ? pathname === "/"
-      : !href.includes("#") && pathname.startsWith(href);
+  const kind = params.get("kind");
+  const activePill = pathname === "/search" ? (kind === "hotel" ? "hotel" : kind === "apartment" ? "apartment" : "stays") : pathname === "/" || pathname.startsWith("/hotel") ? "stays" : null;
 
   return (
     <>
-      <header
-        ref={headerRef}
-        className={cn(
-          "sticky top-0 z-40 bg-navy text-white transition-shadow duration-200",
-          scrolled && "shadow-[0_8px_24px_-12px_rgb(6_19_56/0.55)]",
-        )}
-      >
-        <div className="container-page flex h-[72px] items-center justify-between gap-6">
-          <div className="flex items-center gap-8">
-            <Logo inverse />
-            <nav aria-label="Main" className="hidden lg:block">
-              <ul className="flex items-center gap-1">
-                {PRIMARY_NAV.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      aria-current={isActive(item.href) ? "page" : undefined}
-                      className={cn(
-                        "relative inline-flex h-10 items-center whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-[0.9375rem] font-semibold text-white/80 transition-colors hover:bg-white/8 hover:text-white",
-                        "after:absolute after:inset-x-3 after:-bottom-[15px] after:h-[3px] after:rounded-full after:bg-gold after:opacity-0 aria-[current=page]:text-white aria-[current=page]:after:opacity-100",
-                      )}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </div>
-
-          <div className="hidden items-center gap-2.5 lg:flex">
-            <CurrencySwitch tone="dark" />
+      <header ref={headerRef} className="relative z-40 bg-navy text-white">
+        {/* Row 1 — logo and account actions */}
+        <div className="container-page flex h-16 items-center justify-between gap-4">
+          <Logo inverse />
+          <div className="flex items-center gap-1 sm:gap-2">
+            <div className="hidden md:block">
+              <CurrencyMenu />
+            </div>
+            <Link href="/help" aria-label="Help and FAQs" title="Help and FAQs" className="hidden size-10 place-items-center rounded-[var(--radius-sm)] text-white hover:bg-white/10 md:grid">
+              <CircleHelp size={21} aria-hidden />
+            </Link>
+            <Link href="/partners" className="hidden h-10 items-center whitespace-nowrap rounded-[var(--radius-sm)] px-3 text-[0.9375rem] font-semibold hover:bg-white/10 lg:inline-flex">
+              List your property
+            </Link>
             {user ? (
-              <details className="group relative">
-                <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-sm)] border border-white/25 px-3 text-[0.9375rem] font-semibold text-white hover:bg-white/8 [&::-webkit-details-marker]:hidden">
-                  <UserRound size={18} aria-hidden />
+              <details className="relative hidden md:block">
+                <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-sm)] px-3 text-[0.9375rem] font-semibold hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+                  <span className="grid size-7 place-items-center rounded-full bg-gold text-[0.8125rem] font-bold text-navy" aria-hidden>
+                    {user.firstName.slice(0, 1).toUpperCase()}
+                  </span>
                   {user.firstName}
                 </summary>
-                <div className="absolute right-0 z-40 mt-2 w-56 rounded-[var(--radius-md)] border border-line bg-surface p-1.5 text-ink shadow-[var(--shadow-raised)]">
+                <div className="absolute right-0 z-50 mt-2 w-56 rounded-[var(--radius-md)] border border-line bg-surface p-1.5 text-ink shadow-[var(--shadow-raised)]">
                   <Link href="/my-bookings" className="flex h-10 items-center rounded-[6px] px-3 text-[0.9375rem] hover:bg-linen">
                     My bookings
                   </Link>
@@ -110,77 +78,81 @@ export function Header({
                 </div>
               </details>
             ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-[var(--radius-sm)] border border-white/30 px-4 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-white/8"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/register"
-                  className="inline-flex h-10 items-center whitespace-nowrap rounded-[var(--radius-sm)] bg-white px-4 text-[0.9375rem] font-semibold text-navy transition-colors hover:bg-gold-light"
-                >
+              <div className="hidden items-center gap-2 md:flex">
+                <Link href="/register" className="inline-flex h-9 items-center whitespace-nowrap rounded-[var(--radius-xs)] border border-white bg-white px-3 text-[0.875rem] font-semibold text-deep-blue hover:bg-ivory">
                   Register
                 </Link>
-              </>
+                <Link href="/login" className="inline-flex h-9 items-center whitespace-nowrap rounded-[var(--radius-xs)] border border-white bg-white px-3 text-[0.875rem] font-semibold text-deep-blue hover:bg-ivory">
+                  Sign in
+                </Link>
+              </div>
             )}
-          </div>
-
-          <div className="flex items-center gap-2 lg:hidden">
-            {!user && (
-              <Link href="/login" className="hidden h-10 items-center rounded-[var(--radius-sm)] border border-white/30 px-3.5 text-[0.875rem] font-semibold text-white sm:inline-flex">
-                Sign in
-              </Link>
-            )}
+            <Link href={user ? "/my-bookings" : "/login"} aria-label={user ? "My bookings" : "Sign in"} className="grid size-10 place-items-center rounded-[var(--radius-sm)] hover:bg-white/10 md:hidden">
+              <UserRound size={21} aria-hidden />
+            </Link>
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="grid size-11 place-items-center rounded-[var(--radius-sm)] text-white hover:bg-white/10"
+              className="grid size-10 place-items-center rounded-[var(--radius-sm)] hover:bg-white/10 md:hidden"
             >
               {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
             </button>
           </div>
         </div>
+
+        {/* Row 2 — category pills */}
+        <nav aria-label="Main" className="container-page">
+          <ul className="scroll-x -mx-1 flex gap-1 px-1 pb-3 pt-1">
+            {CATEGORY_NAV.map((item) => {
+              const Icon = ICONS[item.icon];
+              const active = activePill === item.match;
+              return (
+                <li key={item.href} className="shrink-0">
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[0.9375rem] font-medium transition-colors",
+                      active ? "border-white bg-white/12 text-white" : "border-transparent text-white/90 hover:bg-white/10",
+                    )}
+                  >
+                    <Icon size={19} aria-hidden />
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </header>
-      {/* Mobile menu — full-height sheet, rendered outside the header: the header's
-          backdrop blur would otherwise become the containing block of a fixed child. */}
-      <div
-        id="mobile-menu"
-        hidden={!open}
-        style={{ top: sheetTop }}
-        className="fixed inset-x-0 bottom-0 z-40 overflow-y-auto bg-surface lg:hidden"
-      >
-        <nav aria-label="Mobile" className="container-page flex flex-col py-6">
+
+      {/* Mobile menu sheet — outside the header so it can fill the screen */}
+      <div id="mobile-menu" hidden={!open} style={{ top: sheetTop }} className="fixed inset-x-0 bottom-0 z-40 overflow-y-auto bg-surface md:hidden">
+        <nav aria-label="Mobile" className="container-page flex flex-col py-5">
           {PRIMARY_NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               onClick={() => setOpen(false)}
-              aria-current={isActive(item.href) ? "page" : undefined}
-              className="flex h-14 items-center border-b border-line text-[1.25rem] font-bold text-ink aria-[current=page]:text-deep-blue"
+              aria-current={pathname === item.href ? "page" : undefined}
+              className="flex h-14 items-center border-b border-line text-[1.125rem] font-semibold text-ink aria-[current=page]:text-deep-blue"
             >
               {item.label}
             </Link>
           ))}
-          <div className="mt-8 flex flex-col gap-3">
-            <ButtonLink href="/search" variant="primary" size="lg" fullWidth>
-              Find a stay
-            </ButtonLink>
+          <Link href="/partners" onClick={() => setOpen(false)} className="flex h-14 items-center border-b border-line text-[1.125rem] font-semibold text-ink">
+            List your property
+          </Link>
+          <div className="mt-7 flex flex-col gap-3">
             {user ? (
               <>
-                <ButtonLink
-                  href="/my-bookings"
-                  variant="secondary"
-                  size="lg"
-                  fullWidth
-                >
+                <ButtonLink href="/my-bookings" variant="primary" size="lg" fullWidth>
                   My bookings
                 </ButtonLink>
-                <ButtonLink href="/account" variant="ghost" size="lg" fullWidth>
+                <ButtonLink href="/account" variant="secondary" size="lg" fullWidth>
                   Profile
                 </ButtonLink>
                 {user.isStaff && (
@@ -189,37 +161,23 @@ export function Header({
                   </ButtonLink>
                 )}
                 <form action={signOut}>
-                  <button
-                    type="submit"
-                    className="h-13 w-full text-[0.9375rem] font-semibold text-ink-soft"
-                  >
+                  <button type="submit" className="h-13 w-full text-[0.9375rem] font-semibold text-ink-soft">
                     Sign out
                   </button>
                 </form>
               </>
             ) : (
               <>
-                <ButtonLink
-                  href="/login"
-                  variant="secondary"
-                  size="lg"
-                  fullWidth
-                  icon={<UserRound size={18} aria-hidden />}
-                >
+                <ButtonLink href="/login" variant="primary" size="lg" fullWidth>
                   Sign in
                 </ButtonLink>
-                <ButtonLink
-                  href="/register"
-                  variant="ghost"
-                  size="lg"
-                  fullWidth
-                >
+                <ButtonLink href="/register" variant="secondary" size="lg" fullWidth>
                   Register
                 </ButtonLink>
               </>
             )}
           </div>
-          <div className="mt-8 flex items-center justify-between border-t border-line pt-6">
+          <div className="mt-7 flex items-center justify-between border-t border-line pt-5">
             <span className="text-[0.875rem] text-muted">Show prices in</span>
             <CurrencySwitch />
           </div>

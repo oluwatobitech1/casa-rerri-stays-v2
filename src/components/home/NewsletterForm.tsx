@@ -40,7 +40,7 @@ export function NewsletterForm() {
         </Button>
       </div>
       <label className="flex items-start gap-2.5 text-[0.8125rem] leading-snug text-white/75">
-        <input type="checkbox" name="consent" className="mt-0.5 size-4 shrink-0 accent-[var(--color-gold)]" />
+        <input type="checkbox" name="newsletterConsent" className="mt-0.5 size-4 shrink-0 accent-[var(--color-gold)]" />
         <span>
           I agree to receive occasional emails about offers and new stays. I can unsubscribe at any time. See our{" "}
           <Link href="/legal/privacy" className="font-semibold text-white underline underline-offset-2">

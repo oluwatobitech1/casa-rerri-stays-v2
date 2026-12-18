@@ -108,6 +108,7 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
                 ["Net cost (supplier)", `${b.netCurrency} ${b.netCost.toLocaleString("en-GB")}`],
                 ["Markup", m(b.markup)],
                 ["Room total", m(b.roomTotal)],
+                ["Member discount", b.discount > 0 ? `− ${m(b.discount)} (${b.discountPercent}%)` : "—"],
                 ["Taxes (VAT)", m(b.taxes)],
                 ["Service charge", m(b.serviceCharge)],
                 ["Total charged", m(b.total)],

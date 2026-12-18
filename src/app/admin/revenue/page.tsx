@@ -6,7 +6,7 @@ import { paymentMode } from "@/server/config/server-env";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Card, PageHeader, Pill, inputCls, labelCls } from "@/components/admin/ui";
 import { Notification } from "@/components/ui/States";
-import { saveFx, saveGateways, saveMarkup, savePricing } from "./actions";
+import { saveFx, saveGateways, saveMarkup, saveMemberDiscount, savePricing } from "./actions";
 
 export const metadata = { title: "Revenue settings" };
 const SUPPLIERS = ["casa-rerri", "hotelbeds", "ratehawk", "tbo", "demo-supplier"];
@@ -124,6 +124,22 @@ export default async function Revenue() {
                 NGN per 1 USD
                 <input name="ngnPerUsd" type="number" step="0.01" min={100} defaultValue={s.fx.ngnPerUsd} className={`${inputCls} w-40`} />
               </label>
+            </ActionForm>
+          </Card>
+
+          <Card title="Sign-up offer (member discount)">
+            <ActionForm action={saveMemberDiscount} submit="Save offer">
+              <label className="flex min-h-11 items-center gap-3 text-[0.9375rem]">
+                <input type="checkbox" name="enabled" defaultChecked={s.memberDiscount.enabled} className="size-4" /> Offer switched on (shows the sign-up pop-up)
+              </label>
+              <label className="flex flex-col gap-1.5 text-[0.875rem] font-semibold text-ink">
+                Discount on the room price (%)
+                <input type="number" name="percent" min={1} max={50} step="0.5" defaultValue={s.memberDiscount.percent} className="h-11 w-32 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 font-normal" />
+              </label>
+              <label className="flex min-h-11 items-center gap-3 text-[0.9375rem]">
+                <input type="checkbox" name="firstBookingOnly" defaultChecked={s.memberDiscount.firstBookingOnly} className="size-4" /> First paid booking only
+              </label>
+              <p className="text-[0.8125rem] text-muted">Applies when a signed-in customer selects a room. VAT and service charge are worked out on the discounted price, and the discount reduces Casa Rerri’s margin, not the supplier’s rate.</p>
             </ActionForm>
           </Card>
 

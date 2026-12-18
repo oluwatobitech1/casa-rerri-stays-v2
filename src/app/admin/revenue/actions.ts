@@ -76,3 +76,17 @@ export async function saveMarkup(_p: ActionState, f: FormData): Promise<ActionSt
   revalidatePath("/admin/revenue");
   return { ok: "Markup saved." };
 }
+
+/** Sign-up offer shown in the homepage pop-up. Applied on the server when a signed-in customer selects a room. */
+export async function saveMemberDiscount(_p: ActionState, f: FormData): Promise<ActionState> {
+  const actor = await assertStaff("revenue.manage");
+  const percent = num(f.get("percent"));
+  if (!(percent >= 1 && percent <= 50)) return { error: "Discount must be between 1 and 50%." };
+  const before = (await getSettings()).memberDiscount;
+  const after = { enabled: f.get("enabled") === "on", percent, firstBookingOnly: f.get("firstBookingOnly") === "on" };
+  await setSetting("memberDiscount", after, actor.id);
+  await audit(actor, "settings.memberDiscount", "settings", "memberDiscount", before, after);
+  revalidatePath("/admin/revenue");
+  revalidatePath("/", "layout");
+  return { ok: after.enabled ? `Sign-up offer on: ${percent}% off the room price${after.firstBookingOnly ? " on a customer’s first booking" : ""}.` : "Sign-up offer switched off. The pop-up is hidden." };
+}
