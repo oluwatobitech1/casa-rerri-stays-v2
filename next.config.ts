@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
       { protocol: "https", hostname: "photos.hotelbeds.com" },
+      // sample photography (Unsplash licence) until Casa Rerri uploads its own
+      { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },
   async headers() {
