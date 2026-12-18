@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/JsonLd";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, Clock, CreditCard, MapPin, ShieldCheck } from "lucide-react";
@@ -56,11 +57,23 @@ export default async function HotelPage({ params, searchParams }: Props) {
     checkinTime: hotel.checkInFrom,
     checkoutTime: hotel.checkOutUntil,
     ...(hotel.photos[0]?.src ? { image: hotel.photos.filter((p) => p.src).map((p) => p.src) } : {}),
+    url: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/hotel/${hotel.slug}`,
+    amenityFeature: hotel.facilities.map((f) => ({ "@type": "LocationFeatureSpecification", name: f.replace(/-/g, " "), value: true })),
+  };
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${site}/` },
+      { "@type": "ListItem", position: 2, name: hotel.city, item: `${site}/search?destination=${encodeURIComponent(hotel.city)}` },
+      { "@type": "ListItem", position: 3, name: hotel.name, item: `${site}/hotel/${hotel.slug}` },
+    ],
   };
 
   return (
     <div className="pb-20">
-      {!hotel.isDemo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
+      {!hotel.isDemo && <JsonLd data={[jsonLd, breadcrumbLd]} />}
       <div className="container-page pt-6">
         <nav aria-label="Breadcrumb" className="mb-5">
           <ol className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted">

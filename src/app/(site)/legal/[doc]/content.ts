@@ -38,6 +38,18 @@ export const DOCS: Record<string, Doc> = {
       { heading: "Security", body: ["We use encryption in transit (HTTPS), hashed passwords, access controls for our staff, and encryption for sensitive partner bank details. Every administrative action is logged."] },
     ],
   },
+  cookies: {
+    title: "Cookies policy",
+    description: "Which cookies Casa Rerri Stays uses, why, and how to change your choice.",
+    sections: [
+      { heading: "What cookies are", body: ["Cookies are small files a website stores in your browser. We also use similar browser storage (local storage) for a few settings. This policy covers both."] },
+      { heading: "Essential cookies (always on)", body: ["crs_session — keeps you signed in to your account. Removed when you sign out or after it expires.", "crs_bookings — lets you return to a booking you made as a guest on this device, without signing in. Lasts 90 days.", "crs_consent — remembers the cookie choice you made on this banner. Lasts 180 days.", "crs_signup_offer_seen (local storage) — remembers that you closed the sign-up offer so it isn’t shown again for 7 days.", "Our payment partners, Paystack and Flutterwave, set their own essential cookies on their checkout pages to process your payment securely."] },
+      { heading: "Preference cookies (only with your permission)", body: ["crs_currency — remembers whether you prefer prices in naira or US dollars. Lasts one year.", "crs_chat (local storage) — keeps your conversation with our help assistant on this device so you can pick it up again."] },
+      { heading: "What we don’t use", body: ["We don’t use advertising cookies, and we don’t use cookies to track you across other websites. We don’t currently use analytics cookies; if we add them, we’ll ask for your permission first and update this policy."] },
+      { heading: "Changing your choice", body: ["Use the “Cookie settings” link at the bottom of any page to change your choice at any time. Choosing “Essential only” removes the preference cookies we set earlier. You can also delete cookies in your browser settings, but you will then be signed out."] },
+      { heading: "Questions", body: ["Contact us through the Contact page. You can read more about how we handle personal data in our privacy policy."] },
+    ],
+  },
   cancellation: {
     title: "Cancellation and refund policy",
     description: "How cancellations and refunds work for Casa Rerri Stays bookings.",

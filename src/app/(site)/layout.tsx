@@ -1,16 +1,20 @@
 import { count, and, eq } from "drizzle-orm";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
+import { ChatWidget } from "@/components/layout/ChatWidget";
+import { CookieBanner } from "@/components/layout/CookieBanner";
+import { aiEnabled } from "@/server/assistant";
+import { SignupOfferPopup } from "@/components/layout/SignupOfferPopup";
 import { currentUser } from "@/server/auth/session";
 import { getSetting } from "@/server/settings";
 import { db, schema } from "@/server/db/client";
 import { STAFF_ROLES } from "@/server/auth/permissions";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [user, contact, demo] = await Promise.all([
+  const [user, contact, offer, demo] = await Promise.all([
     currentUser(),
     getSetting("contact"),
+    getSetting("memberDiscount"),
     db.select({ n: count() }).from(schema.properties).where(and(eq(schema.properties.isDemo, true), eq(schema.properties.status, "active"))),
   ]);
   const hasDemo = (demo[0]?.n ?? 0) > 0 || process.env.MOCK_SUPPLIER_ENABLED === "true";
@@ -29,7 +33,13 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         {children}
       </main>
       <Footer contact={contact} />
-      <WhatsAppButton number={contact.whatsappNumber} />
+      <ChatWidget
+        ai={aiEnabled()}
+        whatsappNumber={contact.whatsappNumber}
+        suggestions={["How do I book a stay?", "Can I cancel my booking?", "Is there a discount for creating an account?", "Which payment methods can I use?"]}
+      />
+      <CookieBanner />
+      {!user && offer.enabled && offer.percent > 0 && <SignupOfferPopup percent={offer.percent} firstBookingOnly={offer.firstBookingOnly} />}
     </div>
   );
 }

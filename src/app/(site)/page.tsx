@@ -7,11 +7,11 @@ import { DestinationCard } from "@/components/hotel/DestinationCard";
 import { CategoryCard } from "@/components/home/CategoryCard";
 import { OfferCard } from "@/components/home/OfferCard";
 import { TestimonialCard } from "@/components/home/TestimonialCard";
-import { NewsletterForm } from "@/components/home/NewsletterForm";
 import { PhotoSlot } from "@/components/media/PhotoSlot";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { accommodationCategories, featuredHotels, listDestinations, listOffers, listTestimonials, suggestions } from "@/server/catalog";
 import { getSetting } from "@/server/settings";
 
@@ -55,9 +55,40 @@ export default async function HomePage() {
   const verified = testimonials.filter((t) => t.verified);
   const anyDemo = [...partnerHotels, ...ownStays].some((f) => f.hotel.isDemo);
   const whatsapp = contact.whatsappNumber ? `https://wa.me/${contact.whatsappNumber}` : null;
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const sameAs = Object.values(contact.socials).filter((u) => /^https:\/\//.test(u));
+  const structured = [
+    {
+      "@context": "https://schema.org",
+      "@type": "TravelAgency",
+      "@id": `${site}/#organization`,
+      name: "Casa Rerri Stays",
+      url: site,
+      logo: `${site}/brand/logo-navy.png`,
+      image: `${site}/opengraph-image.png`,
+      description: "Online booking for hotels, serviced apartments and Casa Rerri residences in Nigeria and beyond, with total prices shown before payment.",
+      areaServed: { "@type": "Country", name: "Nigeria" },
+      currenciesAccepted: "NGN, USD",
+      paymentAccepted: "Card, bank transfer (via Paystack or Flutterwave)",
+      ...(contact.supportEmail || contact.supportPhone
+        ? { contactPoint: { "@type": "ContactPoint", contactType: "customer support", ...(contact.supportEmail && { email: contact.supportEmail }), ...(contact.supportPhone && { telephone: contact.supportPhone }), availableLanguage: "English" } }
+        : {}),
+      ...(sameAs.length ? { sameAs } : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${site}/#website`,
+      name: "Casa Rerri Stays",
+      url: site,
+      publisher: { "@id": `${site}/#organization` },
+      potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${site}/search?destination={search_term_string}` }, "query-input": "required name=search_term_string" },
+    },
+  ];
 
   return (
     <>
+      <JsonLd data={structured} />
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section className="relative isolate overflow-hidden bg-navy" aria-labelledby="hero-title">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(80%_120%_at_100%_0%,#0b347a_0%,transparent_60%)]" aria-hidden />
@@ -191,7 +222,7 @@ export default async function HomePage() {
 
       {/* ── Special offers (admin-managed) ───────────────────── */}
       {offers.length > 0 && (
-        <section className="py-16 sm:py-20" aria-labelledby="offers-title">
+        <section id="offers" className="scroll-mt-20 py-16 sm:py-20" aria-labelledby="offers-title">
           <div className="container-page">
             <Reveal>
               <SectionHeading title={<span id="offers-title">Special offers</span>} intro="Current promotions from Casa Rerri and partner properties." />
@@ -290,20 +321,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ── Newsletter ───────────────────────────────────────── */}
-      <section className="pb-16 sm:pb-20" aria-labelledby="newsletter-title">
-        <div className="container-page">
-          <Reveal className="grid items-center gap-8 rounded-[var(--radius-lg)] bg-navy px-7 py-10 sm:px-10 lg:grid-cols-2 lg:px-14 lg:py-12">
-            <div>
-              <h2 id="newsletter-title" className="type-h2 text-white">
-                Get offers and new stays first
-              </h2>
-              <p className="mt-3 max-w-md text-[0.9375rem] text-white/75">Occasional emails with promotions and newly added properties. No spam.</p>
-            </div>
-            <NewsletterForm />
-          </Reveal>
-        </div>
-      </section>
     </>
   );
 }
