@@ -11,7 +11,7 @@ export function PageHeader({ title, intro, actions, back }: { title: string; int
             ← {back.label}
           </Link>
         )}
-        <h1 className="font-serif text-[2.25rem] font-medium leading-tight text-ink">{title}</h1>
+        <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] text-ink">{title}</h1>
         {intro && <div className="mt-1 text-ink-soft">{intro}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

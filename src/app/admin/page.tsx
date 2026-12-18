@@ -69,7 +69,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {counts.map((c, i) => (
               <div key={days[i]} className="flex flex-1 flex-col items-center gap-1">
                 <span className="text-[0.6875rem] font-semibold text-ink-soft">{c || ""}</span>
-                <div className="w-full rounded-t-[2px] bg-bronze" style={{ height: `${(c / max) * 100}%`, minHeight: c ? 4 : 1, opacity: c ? 1 : 0.25 }} />
+                <div className="w-full rounded-t-[3px] bg-deep-blue" style={{ height: `${(c / max) * 100}%`, minHeight: c ? 4 : 1, opacity: c ? 1 : 0.25 }} />
               </div>
             ))}
           </div>

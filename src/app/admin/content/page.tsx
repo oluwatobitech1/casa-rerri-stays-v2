@@ -1,18 +1,21 @@
-import { asc } from "drizzle-orm";
+import { asc, desc, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
 import { requireStaff } from "@/server/auth/session";
 import { getSetting } from "@/server/settings";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Card, PageHeader, inputCls, labelCls } from "@/components/admin/ui";
 import { addDestination, saveContact, saveDestination } from "./actions";
-import { saveOffer, saveTestimonial } from "./homepage-actions";
+import { saveHero, saveOffer, saveTestimonial } from "./homepage-actions";
 
 export const metadata = { title: "Site content" };
 
 export default async function Content() {
   await requireStaff("content.manage");
-  const [c, dests, offers, quotes] = await Promise.all([
+  const [c, hero, subs, subCount, dests, offers, quotes] = await Promise.all([
     getSetting("contact"),
+    getSetting("homepage"),
+    db.select().from(schema.newsletterSubscribers).where(isNull(schema.newsletterSubscribers.unsubscribedAt)).orderBy(desc(schema.newsletterSubscribers.createdAt)).limit(25),
+    db.select({ n: sql<number>`count(*)::int` }).from(schema.newsletterSubscribers).where(isNull(schema.newsletterSubscribers.unsubscribedAt)),
     db.select().from(schema.destinations).orderBy(asc(schema.destinations.sort)),
     db.select().from(schema.offers).orderBy(asc(schema.offers.sort)),
     db.select().from(schema.testimonials).orderBy(asc(schema.testimonials.sort)),
@@ -27,6 +30,40 @@ export default async function Content() {
     <>
       <PageHeader title="Site content" intro="Business contact details, WhatsApp, social links, destinations, homepage offers and testimonials. Featured hotels are set on each property." />
       <div className="grid gap-6 xl:grid-cols-2">
+        <Card title="Homepage hero photo">
+          <ActionForm action={saveHero} submit="Save hero photo">
+            {hero.heroImageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={hero.heroImageUrl} alt={hero.heroImageAlt} className="aspect-[4/3] w-full max-w-sm rounded-[var(--radius-md)] object-cover" />
+            ) : (
+              <p className="text-[0.875rem] text-muted">No photo yet — the homepage shows the navy hero without an image. Upload a real, professionally taken photo of a Casa Rerri property (landscape, at least 1600px wide).</p>
+            )}
+            <label className={labelCls}>
+              Photo (JPG, PNG or WebP)
+              <input type="file" name="file" accept="image/jpeg,image/png,image/webp" className={inputCls} />
+            </label>
+            {field("heroImageAlt", "Describe the photo (alt text)", hero.heroImageAlt, { placeholder: "Living room of a serviced apartment in Ikoyi" })}
+            {hero.heroImageUrl && (
+              <label className="flex items-center gap-2 text-[0.875rem]">
+                <input type="checkbox" name="remove" /> Remove the current photo
+              </label>
+            )}
+          </ActionForm>
+        </Card>
+        <Card title={`Newsletter subscribers (${subCount[0]?.n ?? 0})`}>
+          {subs.length ? (
+            <ul className="divide-y divide-line text-[0.875rem]">
+              {subs.map((s) => (
+                <li key={s.id} className="flex justify-between gap-4 py-2">
+                  <span className="break-all">{s.email}</span>
+                  <span className="shrink-0 text-muted">{s.createdAt.toISOString().slice(0, 10)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[0.875rem] text-muted">No subscribers yet. Sign-ups from the homepage appear here with their consent date. Emails are not sent automatically.</p>
+          )}
+        </Card>
         <Card title="Contact details and WhatsApp">
           <ActionForm action={saveContact} submit="Save contact details">
             <div className="grid gap-3 sm:grid-cols-2">

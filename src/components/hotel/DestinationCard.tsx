@@ -13,12 +13,12 @@ export function DestinationCard({ destination, className, tall }: { destination:
       href={`/search?${query}`}
       className={cn("group relative block overflow-hidden rounded-[var(--radius-md)] focus-visible:shadow-[var(--shadow-focus)]", className)}
     >
-      <PhotoSlot photo={{ ...destination.photo, tone: destination.photo.tone }} caption={false} className={cn("h-full w-full", tall ? "min-h-[26rem]" : "min-h-[16rem]")}>
-        <div className="absolute inset-0 bg-gradient-to-t from-espresso-deep/85 via-espresso-deep/20 to-transparent" aria-hidden />
+      <PhotoSlot photo={{ ...destination.photo, tone: destination.photo.tone }} caption={false} className={cn("h-full w-full", tall ? "min-h-[15rem] lg:min-h-[22rem]" : "min-h-[15rem]")}>
+        <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/45 to-transparent" aria-hidden />
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6">
           <div>
-            <p className="text-[0.8125rem] font-medium text-gold">{destination.country}</p>
-            <h3 className="font-serif text-[2rem] font-medium leading-none text-ivory">{destination.name}</h3>
+            <p className="text-[0.75rem] font-bold uppercase tracking-[0.08em] text-white/85">{destination.country}</p>
+            <h3 className="text-[1.625rem] font-extrabold leading-tight tracking-[-0.02em] text-white">{destination.name}</h3>
             <p className="mt-2 max-w-xs text-[0.9375rem] text-ivory/80">{destination.blurb}</p>
           </div>
           <span className="grid size-10 shrink-0 place-items-center rounded-full border border-ivory/30 text-ivory transition group-hover:bg-ivory group-hover:text-ink">

@@ -7,7 +7,7 @@ export function TestimonialCard({ quote, author, context, verified }: { quote: s
   return (
     <figure className={cn("flex h-full flex-col gap-5 rounded-[var(--radius-md)] border bg-surface p-6", verified ? "border-line" : "border-dashed border-line-strong")}>
       <Quote size={26} className="text-bronze" aria-hidden />
-      <blockquote className={cn("flex-1 font-serif text-[1.375rem] leading-snug", verified ? "text-ink" : "text-muted")}>{quote}</blockquote>
+      <blockquote className={cn("flex-1 text-[1.0625rem] font-medium leading-relaxed", verified ? "text-ink" : "text-muted")}>{quote}</blockquote>
       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
         <span>
           <span className="block font-semibold text-ink">{author}</span>

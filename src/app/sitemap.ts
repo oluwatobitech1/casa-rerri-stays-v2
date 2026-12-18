@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     db.select({ slug: schema.properties.slug, updatedAt: schema.properties.updatedAt }).from(schema.properties).where(and(eq(schema.properties.status, "active"), eq(schema.properties.isDemo, false))),
     db.select({ name: schema.destinations.name }).from(schema.destinations),
   ]);
-  const fixed = ["", "/search", "/about", "/contact", "/partners", "/booking", "/legal/terms", "/legal/privacy", "/legal/cancellation"].map((p) => ({ url: `${site}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.6 }));
+  const fixed = ["", "/search", "/about", "/contact", "/help", "/partners", "/booking", "/legal/terms", "/legal/privacy", "/legal/cancellation"].map((p) => ({ url: `${site}${p}`, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.6 }));
   return [
     ...fixed,
     ...dests.map((d) => ({ url: `${site}/search?destination=${encodeURIComponent(d.name)}`, changeFrequency: "daily" as const, priority: 0.7 })),

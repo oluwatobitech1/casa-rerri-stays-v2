@@ -16,7 +16,7 @@ export function BookingSummary({ b }: { b: BookingView }) {
         <PhotoSlot photo={{ src: b.property.imageUrl, alt: b.property.name, tone: (b.property.tone as PhotoTone) ?? "linen" }} className="size-24 shrink-0 rounded-[var(--radius-sm)]" sizes="96px" />
         <div className="flex flex-col gap-1">
           <StarRating stars={b.property.stars} size={12} />
-          <h2 id="summary-title" className="font-serif text-[1.375rem] font-semibold leading-tight text-ink">
+          <h2 id="summary-title" className="text-[1.375rem] font-bold leading-tight text-ink">
             {b.property.name}
           </h2>
           {b.property.city && (

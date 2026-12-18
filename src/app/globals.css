@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/cormorant-garamond";
 @import "@fontsource-variable/manrope";
 
 /* ──────────────────────────────────────────────────────────────
@@ -8,50 +7,56 @@
    Documented in docs/DESIGN-SYSTEM.md and rendered at /design-system.
    ────────────────────────────────────────────────────────────── */
 @theme {
+  /* Brand — Casa Rerri navy and gold (see docs/DESIGN-SYSTEM.md) */
+  --color-navy: #061338;         /* primary navy: header, hero, primary buttons */
+  --color-navy-2: #0a1f4d;       /* secondary navy: hover, panels on navy */
+  --color-deep-blue: #0b347a;    /* links, accent text, focus */
+  --color-gold-light: #e9c77f;   /* hover on gold */
+
   /* Surfaces */
-  --color-ivory: #f7f3ea;        /* page ground */
-  --color-linen: #efe8da;        /* alternate band, wells */
+  --color-ivory: #f6f7fa;        /* page ground (light background) */
+  --color-linen: #eef1f6;        /* alternate band, wells */
   --color-surface: #ffffff;      /* cards, forms */
-  --color-line: #e3dacb;         /* hairlines, borders */
-  --color-line-strong: #cfc3ae;  /* input borders, dividers */
+  --color-line: #e5e7eb;         /* hairlines, borders */
+  --color-line-strong: #d0d5dd;  /* input borders, dividers */
 
-  /* Ink (deep warm charcoal / brown) */
-  --color-ink: #231d18;          /* headings, primary text */
-  --color-ink-soft: #4f463e;     /* body text */
-  --color-muted: #7a7066;        /* captions, meta */
-  --color-espresso: #2e241d;     /* dark bands, primary buttons */
-  --color-espresso-deep: #1b1511;
+  /* Text */
+  --color-ink: #18243b;          /* headings, primary text */
+  --color-ink-soft: #344054;     /* body text */
+  --color-muted: #667085;        /* secondary text, captions */
 
-  /* Bronze accent */
-  --color-bronze: #a87b45;       /* accents, icons, rules on light */
-  --color-bronze-deep: #84602f;  /* accent text on ivory — passes AA */
-  --color-bronze-soft: #e9dcc6;  /* accent tint backgrounds */
-  --color-gold: #d4b07a;         /* accent on dark grounds */
+  /* Legacy names kept so every component follows the brand without renaming */
+  --color-espresso: #061338;      /* = navy: dark bands, primary buttons */
+  --color-espresso-deep: #040c26; /* navy pressed */
+  --color-bronze: #b8862f;        /* gold for icons/rules on light (3:1 on white) */
+  --color-bronze-deep: #0b347a;   /* accent TEXT on light = deep blue (AA) */
+  --color-bronze-soft: #f8f0dc;   /* gold tint backgrounds, selected states */
+  --color-gold: #d9ad55;          /* gold on navy */
 
   /* Status */
-  --color-success: #2f6a4e;
-  --color-success-soft: #e3efe7;
-  --color-danger: #a23a2b;
-  --color-danger-soft: #f6e3df;
-  --color-info: #345a78;
-  --color-info-soft: #e2ebf2;
-  --color-warning: #8a5a12;
-  --color-warning-soft: #f6ead2;
+  --color-success: #127a4b;
+  --color-success-soft: #e3f4ea;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-info: #0b347a;
+  --color-info-soft: #e6edf8;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fdf3d8;
 
-  /* Typography */
-  --font-serif: "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  /* Typography — one professional sans for everything */
   --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-sans);
 
-  /* Radius — refined, deliberately small */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  /* Radius — rounded but professional */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 
-  /* Elevation — warm, low-spread shadows */
-  --shadow-card: 0 1px 2px rgb(35 29 24 / 0.05), 0 4px 16px -6px rgb(35 29 24 / 0.08);
-  --shadow-raised: 0 2px 4px rgb(35 29 24 / 0.06), 0 18px 40px -14px rgb(35 29 24 / 0.22);
-  --shadow-focus: 0 0 0 3px rgb(168 123 69 / 0.35);
+  /* Elevation — cool, low-spread shadows */
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 14px -6px rgb(16 24 40 / 0.08);
+  --shadow-raised: 0 2px 6px rgb(6 19 56 / 0.08), 0 22px 48px -16px rgb(6 19 56 / 0.28);
+  --shadow-focus: 0 0 0 3px rgb(11 52 122 / 0.28);
 
   /* Layout */
   --container-page: 1240px;
@@ -89,12 +94,12 @@
     text-wrap: pretty;
   }
   :focus-visible {
-    outline: 2px solid var(--color-bronze);
+    outline: 2px solid var(--color-deep-blue);
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--color-bronze-soft);
-    color: var(--color-ink);
+    background: var(--color-gold-light);
+    color: var(--color-navy);
   }
   input[type="date"]::-webkit-calendar-picker-indicator {
     opacity: 0.55;
@@ -104,30 +109,32 @@
 
 /* Type scale — used through these utilities so every page shares one hierarchy */
 @utility type-display {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: clamp(2.6rem, 1.6rem + 4.2vw, 4.75rem);
-  line-height: 1.02;
-  letter-spacing: -0.015em;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(2.25rem, 1.45rem + 3.3vw, 3.75rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
 }
 @utility type-h1 {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.25rem);
-  line-height: 1.06;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(1.875rem, 1.4rem + 1.9vw, 2.625rem);
+  line-height: 1.12;
+  letter-spacing: -0.022em;
 }
 @utility type-h2 {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
-  line-height: 1.1;
+  font-family: var(--font-sans);
+  font-weight: 750;
+  font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2rem);
+  line-height: 1.18;
+  letter-spacing: -0.018em;
 }
 @utility type-h3 {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: 1.5rem;
-  line-height: 1.2;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 @utility type-title {
   font-family: var(--font-sans);
@@ -151,10 +158,12 @@
   color: var(--color-ink);
 }
 @utility type-eyebrow {
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
   line-height: 1.3;
-  color: var(--color-bronze-deep);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-bronze);
 }
 
 @utility container-page {

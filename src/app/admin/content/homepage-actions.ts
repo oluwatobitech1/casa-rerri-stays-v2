@@ -7,6 +7,7 @@ import { assertStaff } from "@/server/auth/session";
 import { audit } from "@/server/audit";
 import { db, schema } from "@/server/db/client";
 import { storeImage } from "@/server/storage";
+import { getSetting, setSetting } from "@/server/settings";
 import type { ActionState } from "@/components/admin/ActionForm";
 
 const offerSchema = z.object({
@@ -72,4 +73,27 @@ export async function saveTestimonial(_p: ActionState, f: FormData): Promise<Act
   revalidatePath("/");
   revalidatePath("/admin/content");
   return { ok: "Testimonial saved." };
+}
+
+/** Homepage hero photograph — real photography uploaded by staff (never a stock or generated image chosen by code). */
+export async function saveHero(_p: ActionState, f: FormData): Promise<ActionState> {
+  const actor = await assertStaff("content.manage");
+  const current = await getSetting("homepage");
+  const alt = String(f.get("heroImageAlt") ?? "").trim().slice(0, 160);
+  let url = current.heroImageUrl;
+  if (f.get("remove") === "on") url = null;
+  const file = f.get("file");
+  if (file instanceof File && file.size) {
+    try {
+      url = await storeImage(file, "homepage");
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  }
+  if (url && !alt) return { error: "Describe the photo for screen readers (alt text)." };
+  const next = { heroImageUrl: url, heroImageAlt: alt };
+  await setSetting("homepage", next, actor.id);
+  await audit(actor, "settings.homepage", "settings", "homepage", current, next);
+  revalidatePath("/");
+  return { ok: "Homepage photo saved." };
 }
