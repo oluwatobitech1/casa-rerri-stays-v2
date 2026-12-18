@@ -30,11 +30,12 @@ export const SETTING_DEFAULTS: SettingsMap = {
   fx: { ngnPerUsd: 1550, asOf: "2026-12-16", confirmed: false },
   gateways: { paystack: { enabled: true, usdEnabled: false }, flutterwave: { enabled: true } },
   contact: {
-    supportEmail: "",
-    supportPhone: "",
-    whatsappNumber: "",
+    // Business contact details supplied by the owner (Dec 2026). Admin → Site content overrides these.
+    supportEmail: "info@casarerri.ng",
+    supportPhone: "+234 803 300 2585",
+    whatsappNumber: "2348033002585",
     supportHours: "",
-    address: "",
+    address: "Gudu-Apo District, Abuja, Nigeria",
     socials: { instagram: "", facebook: "", x: "", linkedin: "" },
   },
   booking: { holdMinutes: 20, maxRooms: 5, maxNights: 30 },

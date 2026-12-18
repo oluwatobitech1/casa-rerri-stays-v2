@@ -36,7 +36,7 @@ export function Header({ user }: { user: { firstName: string; isStaff: boolean }
 
   return (
     <>
-      <header ref={headerRef} className="relative z-40 bg-navy text-white">
+      <header ref={headerRef} className="relative z-40 bg-navy text-white md:sticky md:top-0 md:shadow-[0_8px_24px_-16px_rgb(6_19_56/0.6)]">
         {/* Row 1 — logo and account actions */}
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <Logo inverse />
@@ -105,21 +105,21 @@ export function Header({ user }: { user: { firstName: string; isStaff: boolean }
 
         {/* Row 2 — category pills */}
         <nav aria-label="Main" className="container-page">
-          <ul className="scroll-x -mx-1 flex gap-1 px-1 pb-3 pt-1">
+          <ul className="-mx-1 flex gap-1 px-1 pb-3 pt-1">
             {CATEGORY_NAV.map((item) => {
               const Icon = ICONS[item.icon];
               const active = activePill === item.match;
               return (
-                <li key={item.href} className="shrink-0">
+                <li key={item.href} className={cn("shrink-0", "desktopOnly" in item && item.desktopOnly && "hidden md:block")}>
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[0.9375rem] font-medium transition-colors",
+                      "inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[0.875rem] font-medium transition-colors sm:h-11 sm:gap-2 sm:px-4 sm:text-[0.9375rem]",
                       active ? "border-white bg-white/12 text-white" : "border-transparent text-white/90 hover:bg-white/10",
                     )}
                   >
-                    <Icon size={19} aria-hidden />
+                    <Icon size={18} aria-hidden className="max-[359px]:hidden" />
                     {item.label}
                   </Link>
                 </li>

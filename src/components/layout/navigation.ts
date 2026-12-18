@@ -2,17 +2,19 @@
 
 /** Booking.com-style category pills under the header bar. `match` decides the active pill. */
 export const CATEGORY_NAV = [
-  { href: "/search", label: "Stays", icon: "bed", match: "stays" },
+  { href: "/search", label: "All stays", icon: "bed", match: "stays" },
   { href: "/search?kind=hotel", label: "Hotels", icon: "hotel", match: "hotel" },
   { href: "/search?kind=apartment", label: "Apartments", icon: "apartment", match: "apartment" },
-  { href: "/#destinations", label: "Destinations", icon: "pin", match: "destinations" },
-  { href: "/#offers", label: "Special offers", icon: "tag", match: "offers" },
+  { href: "/#destinations", label: "Destinations", icon: "pin", match: "destinations", desktopOnly: true },
+  { href: "/#offers", label: "Special offers", icon: "tag", match: "offers", desktopOnly: true },
 ] as const;
 
 /** Kept for any page that lists the main sections in prose. */
 export const PRIMARY_NAV = [
   { href: "/", label: "Home" },
-  { href: "/search", label: "Stays" },
+  { href: "/search", label: "All stays" },
+  { href: "/#destinations", label: "Destinations" },
+  { href: "/#offers", label: "Special offers" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/help", label: "Help" },

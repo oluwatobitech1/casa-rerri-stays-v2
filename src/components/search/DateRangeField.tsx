@@ -38,11 +38,11 @@ export function DateRangeField({
   };
 
   const field = (id: string, label: string, value: string, min: string, max: string | undefined, error: string | undefined, onValue: (v: string) => void) => (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="type-label">
         {label}
       </label>
-      <div className="relative">
+      <div className="relative min-w-0">
         <CalendarDays size={18} className="pointer-events-none absolute left-3.5 top-1/2 hidden -translate-y-1/2 text-muted sm:block" aria-hidden />
         <input
           id={id}
@@ -54,7 +54,7 @@ export function DateRangeField({
           onChange={(e) => onValue(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={cn(controlClasses, "px-2.5 sm:pl-10 sm:pr-3.5")}
+          className={cn(controlClasses, "block w-full min-w-0 max-w-full appearance-none px-2.5 text-left sm:pl-10 sm:pr-3.5 [&::-webkit-date-and-time-value]:text-left")}
         />
       </div>
       {error && (
@@ -66,7 +66,7 @@ export function DateRangeField({
   );
 
   return (
-    <div className={cn("relative grid grid-cols-2 gap-3", className)}>
+    <div className={cn("relative grid grid-cols-2 gap-3 [&>*]:min-w-0", className)}>
       {field(`${idPrefix}-in`, "Check-in", checkIn, minIn, undefined, errors?.checkIn, setIn)}
       {field(`${idPrefix}-out`, "Check-out", checkOut, minCheckOut(checkIn), maxOut, errors?.checkOut, (v) => onChange({ checkIn, checkOut: v }))}
       {nights > 0 && !errors?.checkOut && (

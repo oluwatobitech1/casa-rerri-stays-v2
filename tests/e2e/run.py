@@ -552,7 +552,7 @@ def t_cookies_chat(browser):
     expect(p.get_by_role("heading", level=1)).to_have_text("Cookies policy")
     # help chat (instant answers — no AI key in tests)
     p.get_by_role("button", name="Open help chat").click()
-    chat = p.get_by_role("dialog", name="Help chat")
+    chat = p.get_by_role("dialog", name="Talk to Rerri")
     expect(chat.get_by_text("Instant answers from our help pages")).to_be_visible()
     chat.get_by_role("button", name="How do I book a stay?").click()
     expect(chat.get_by_text(re.compile("Search by city, area or hotel name"))).to_be_visible()
@@ -578,7 +578,9 @@ def t_contact(ctx, admin_ctx):
     expect(p.get_by_text("Message received")).to_be_visible()
     assert one("select count(*) from support_tickets where email='chidi@example.com'") == "1"
     p.get_by_role("button", name="Open help chat").click()
-    assert p.locator("a[href^='https://wa.me']").count() == 0  # hidden until configured
+    p.get_by_role("tab", name="WhatsApp").click()
+    # the business number is the default until an admin changes it
+    assert p.get_by_role("link", name="Chat with a person on WhatsApp").get_attribute("href").startswith("https://wa.me/2348033002585")
     p.get_by_role("button", name="Close chat").click()
     a = admin_ctx.new_page()
     a.goto(APP + "/admin/content")
@@ -590,9 +592,14 @@ def t_contact(ctx, admin_ctx):
     p.goto(APP + f"/booking/{ref}")
     expect(p.get_by_text(ref).first).to_be_visible()
     p.get_by_role("button", name="Open help chat").click()
+    p.get_by_role("tab", name="WhatsApp").click()
     wa = p.get_by_role("link", name=re.compile("Chat with a person on WhatsApp"))
     href = wa.get_attribute("href")
     assert href.startswith("https://wa.me/2348012345678") and ref in urllib.parse.unquote(href), href
+    p.get_by_label("Your message").fill("Can I check in early?")
+    assert "Can I check in early?" in urllib.parse.unquote(wa.get_attribute("href"))
+    p.get_by_role("tab", name="Rerri").click()
+    expect(p.get_by_label("Your question")).to_be_visible()
     a.close(); p.close()
 
 
