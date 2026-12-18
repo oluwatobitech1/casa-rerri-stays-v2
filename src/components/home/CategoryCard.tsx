@@ -16,7 +16,7 @@ const BLURBS: Record<string, string> = {
 export function CategoryCard({ type, count, tone, imageUrl }: { type: string; count: number; tone: PhotoTone; imageUrl: string | null }) {
   return (
     <Link href={`/search?type=${encodeURIComponent(type)}`} className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface transition hover:border-bronze hover:shadow-[var(--shadow-card)] focus-visible:shadow-[var(--shadow-focus)]">
-      <PhotoSlot photo={{ src: imageUrl, alt: `${type} stays`, tone }} className="aspect-[3/2]" sizes="(min-width:1024px) 25vw, 50vw" />
+      <PhotoSlot photo={{ src: imageUrl, alt: `${type} stays`, tone }} className="aspect-[3/2]" sizes="(min-width:1024px) 300px, (min-width:640px) 50vw, 100vw" />
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="type-title text-[1.125rem]">{type}s</h3>

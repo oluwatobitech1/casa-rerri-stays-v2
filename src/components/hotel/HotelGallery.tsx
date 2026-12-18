@@ -60,9 +60,9 @@ export function HotelGallery({ photos, name }: { photos: PhotoRef[]; name: strin
 
       {/* Desktop mosaic */}
       <div className="hidden h-[min(62vh,560px)] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-[var(--radius-md)] md:grid">
-        <PhotoSlot photo={photos[0]!} className="col-span-2 row-span-2" priority sizes="50vw" />
+        <PhotoSlot photo={photos[0]!} className="col-span-2 row-span-2" priority sizes="(min-width:1280px) 620px, 50vw" />
         {mosaic.map((p, i) => (
-          <PhotoSlot key={i} photo={p} className={cn("h-full")} sizes="25vw">
+          <PhotoSlot key={i} photo={p} className={cn("h-full")} sizes="(min-width:1280px) 310px, 25vw">
             {i === 3 && photos.length > 5 && (
               <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-white/90 px-3 py-2 text-[0.8125rem] font-semibold text-ink">
                 <Images size={15} aria-hidden /> All {photos.length} photos

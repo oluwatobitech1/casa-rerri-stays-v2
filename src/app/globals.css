@@ -46,6 +46,8 @@
   /* Typography — one professional sans for everything */
   --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: var(--font-sans);
+  /* display serif for the editorial "Why book" section only */
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
 
   /* Radius — rounded but professional */
   --radius-xs: 4px;
@@ -68,7 +70,7 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: 88px;
+    scroll-padding-top: 16px;
     scroll-behavior: smooth;
   }
   body {
@@ -200,4 +202,9 @@
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
+}
+
+/* the header is sticky from tablet width up — keep in-page links clear of it */
+@media (min-width: 768px) {
+  html { scroll-padding-top: 140px; }
 }

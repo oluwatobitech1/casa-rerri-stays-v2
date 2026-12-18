@@ -89,7 +89,7 @@ export function SearchResultsView({
 
       <div className="container-page grid gap-8 py-8 lg:grid-cols-[17.5rem_1fr] lg:gap-10 lg:py-10">
         <aside className="hidden lg:block" aria-label="Filters">
-          <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pr-2">
+          <div className="sticky top-[144px] max-h-[calc(100dvh-160px)] overflow-y-auto pr-2">
             <FilterSidebar value={filters} onChange={setFilters} results={results} />
           </div>
         </aside>

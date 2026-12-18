@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
+import "@fontsource/cormorant-garamond/latin-500.css";
+import "@fontsource/cormorant-garamond/latin-500-italic.css";
 import "./globals.css";
 import { CurrencyProvider } from "@/components/providers/CurrencyProvider";
 import { getSetting } from "@/server/settings";
@@ -29,6 +31,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const saved = (await cookies()).get("crs_currency")?.value;
   return (
     <html lang="en-GB">
+      <head>
+        {/* connect early to the photo CDN so the first images start sooner */}
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+      </head>
       <body className="min-h-dvh">
         <CurrencyProvider ngnPerUsd={fx.ngnPerUsd} initial={saved === "USD" ? "USD" : "NGN"}>
           {children}

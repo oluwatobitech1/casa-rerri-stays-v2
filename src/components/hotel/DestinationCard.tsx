@@ -13,7 +13,7 @@ export function DestinationCard({ destination, className, tall }: { destination:
       href={`/search?${query}`}
       className={cn("group relative block overflow-hidden rounded-[var(--radius-md)] focus-visible:shadow-[var(--shadow-focus)]", className)}
     >
-      <PhotoSlot photo={{ ...destination.photo, tone: destination.photo.tone }} caption={false} className={cn("h-full w-full", tall ? "min-h-[15rem] lg:min-h-[22rem]" : "min-h-[15rem]")}>
+      <PhotoSlot photo={{ ...destination.photo, tone: destination.photo.tone }} sizes={tall ? "(min-width:1024px) 600px, (min-width:640px) 50vw, 100vw" : "(min-width:1024px) 300px, (min-width:640px) 50vw, 100vw"} className={cn("h-full w-full", tall ? "min-h-[15rem] lg:min-h-[22rem]" : "min-h-[15rem]")}>
         <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/45 to-transparent" aria-hidden />
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6">
           <div>

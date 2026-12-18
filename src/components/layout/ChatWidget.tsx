@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
-import { MessageCircle, MessagesSquare, Send, X } from "lucide-react";
+import { MessageCircle, MessagesSquare, Send, Sparkles, X } from "lucide-react";
 import { CONSENT_EVENT, preferencesAllowed, readConsent } from "@/lib/consent";
 import { cn } from "@/lib/cn";
 
@@ -47,6 +47,8 @@ export function ChatWidget({ ai, whatsappNumber, suggestions }: { ai: boolean; w
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
+  const [mode, setMode] = useState<"rerri" | "whatsapp">("rerri");
+  const [waMsg, setWaMsg] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -84,16 +86,19 @@ export function ChatWidget({ ai, whatsappNumber, suggestions }: { ai: boolean; w
 
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
+    if (mode === "rerri") inputRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, mode]);
 
   const digits = whatsappNumber.replace(/\D/g, "");
   const ref = pathname.match(REF)?.[0];
   const waText = ref ? `Hello Casa Rerri Stays, I need help with booking ${ref}.` : "Hello Casa Rerri Stays, I have a question about a stay.";
-  const waHref = digits.length >= 8 ? `https://wa.me/${digits}?text=${encodeURIComponent(waText)}` : null;
+  const waReady = digits.length >= 8;
+  // The WhatsApp message starts from a ready-made line (with the booking reference on booking pages) and stays editable.
+  useEffect(() => setWaMsg(waText), [waText]);
+  const waHref = waReady ? `https://wa.me/${digits}?text=${encodeURIComponent((waMsg.trim() || waText).slice(0, 1000))}` : null;
 
   const send = async (text: string) => {
     const content = text.trim().slice(0, 1200);
@@ -126,7 +131,7 @@ export function ChatWidget({ ai, whatsappNumber, suggestions }: { ai: boolean; w
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open help chat"
-          className="fixed bottom-5 right-5 z-30 inline-flex h-14 items-center gap-2 rounded-full bg-navy px-5 text-[0.9375rem] font-semibold text-white shadow-[var(--shadow-raised)] transition hover:bg-navy-2 focus-visible:shadow-[var(--shadow-focus)] focus-visible:outline-none max-sm:size-14 max-sm:justify-center max-sm:px-0"
+          className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-14 md:bottom-5 md:right-5 items-center gap-2 rounded-full bg-navy px-5 text-[0.9375rem] font-semibold text-white shadow-[var(--shadow-raised)] transition hover:bg-navy-2 focus-visible:shadow-[var(--shadow-focus)] focus-visible:outline-none max-sm:size-14 max-sm:justify-center max-sm:px-0"
         >
           <MessagesSquare size={22} className="text-gold" aria-hidden />
           <span className="max-sm:sr-only">Chat with us</span>
@@ -135,20 +140,100 @@ export function ChatWidget({ ai, whatsappNumber, suggestions }: { ai: boolean; w
       {open && (
         <section
           role="dialog"
-          aria-label="Help chat"
+          aria-label="Talk to Rerri"
           className="fixed inset-x-0 bottom-0 z-[58] flex h-[min(85dvh,620px)] flex-col overflow-hidden rounded-t-[var(--radius-lg)] border border-line bg-surface shadow-[var(--shadow-raised)] motion-safe:animate-[rise-in_220ms_var(--ease-out-soft)] sm:bottom-5 sm:left-auto sm:right-5 sm:w-[390px] sm:rounded-[var(--radius-lg)]"
         >
-          <header className="flex items-start justify-between gap-3 bg-navy px-4 py-3.5 text-white">
-            <div>
-              <h2 className="text-[1rem] font-bold text-white">Casa Rerri help</h2>
-              <p className="text-[0.75rem] text-white/70">{ai ? "AI assistant · may make mistakes — check important details" : "Instant answers from our help pages"}</p>
+          <header className="bg-navy px-4 pb-3 pt-3.5 text-white">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[1rem] font-bold text-white">Talk to Rerri</h2>
+                <p className="text-[0.75rem] text-white/70">
+                  {mode === "whatsapp"
+                    ? "Message a member of our team on WhatsApp"
+                    : ai
+                      ? "AI assistant · may make mistakes — check important details"
+                      : "Instant answers from our help pages"}
+                </p>
+              </div>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-white/10">
+                <X size={20} aria-hidden />
+              </button>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-white/10">
-              <X size={20} aria-hidden />
-            </button>
+            <div role="tablist" aria-label="Chat with" className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white/10 p-1">
+              {(
+                [
+                  { id: "rerri", label: "Rerri", icon: <Sparkles size={15} aria-hidden /> },
+                  { id: "whatsapp", label: "WhatsApp", icon: <MessageCircle size={15} aria-hidden /> },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  id={`chat-tab-${t.id}`}
+                  aria-selected={mode === t.id}
+                  aria-controls={`chat-panel-${t.id}`}
+                  onClick={() => setMode(t.id)}
+                  className={cn(
+                    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-[0.8125rem] font-semibold transition",
+                    mode === t.id ? (t.id === "whatsapp" ? "bg-[#25d366] text-[#073b22]" : "bg-gold text-navy") : "text-white/80 hover:text-white",
+                  )}
+                >
+                  {t.icon}
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </header>
 
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-ivory px-4 py-4" aria-live="polite">
+          {mode === "whatsapp" ? (
+            <div id="chat-panel-whatsapp" role="tabpanel" aria-labelledby="chat-tab-whatsapp" className="flex flex-1 flex-col overflow-y-auto bg-ivory px-5 py-6">
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-[#25d366] text-white">
+                <MessageCircle size={28} aria-hidden />
+              </span>
+              <h3 className="mt-3 text-center text-[1.0625rem] font-bold text-ink">Chat with our team on WhatsApp</h3>
+              {waHref ? (
+                <>
+                  <p className="mt-1 text-center text-[0.875rem] text-muted">
+                    We’ll open WhatsApp with your message ready to send{ref ? `, including booking ${ref}` : ""}.
+                  </p>
+                  <label htmlFor="wa-message" className="mt-5 text-[0.8125rem] font-semibold text-ink">
+                    Your message
+                  </label>
+                  <textarea
+                    id="wa-message"
+                    rows={3}
+                    maxLength={1000}
+                    value={waMsg}
+                    onChange={(e) => setWaMsg(e.target.value)}
+                    className="mt-1.5 resize-none rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2.5 text-[0.9375rem] text-ink focus:border-deep-blue focus:outline-none focus:shadow-[var(--shadow-focus)]"
+                  />
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={ref ? `Chat with a person on WhatsApp about booking ${ref}` : "Chat with a person on WhatsApp"}
+                    className="mt-4 inline-flex h-12 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[#25d366] text-[0.9375rem] font-bold text-[#073b22] transition hover:bg-[#20bd5a]"
+                  >
+                    <MessageCircle size={18} aria-hidden /> Open WhatsApp
+                  </a>
+                </>
+              ) : (
+                <p className="mt-2 text-center text-[0.875rem] text-muted">
+                  WhatsApp chat isn’t available right now. You can{" "}
+                  <Link href="/contact" className="font-semibold text-deep-blue underline underline-offset-2">
+                    send us a message
+                  </Link>{" "}
+                  or ask Rerri.
+                </p>
+              )}
+              <button type="button" onClick={() => setMode("rerri")} className="mt-auto pt-6 text-center text-[0.8125rem] font-semibold text-deep-blue hover:underline">
+                Back to Rerri
+              </button>
+            </div>
+          ) : (
+            <>
+          <div ref={listRef} id="chat-panel-rerri" role="tabpanel" aria-labelledby="chat-tab-rerri" className="flex-1 space-y-3 overflow-y-auto bg-ivory px-4 py-4" aria-live="polite">
             <div className="max-w-[88%] rounded-[14px] rounded-tl-[4px] bg-surface px-3.5 py-2.5 text-[0.9375rem] text-ink shadow-[var(--shadow-card)]">
               Hi! I can help with booking, payment, cancellations and our stays.{ref ? ` I can see you’re on booking ${ref}.` : ""} What would you like to know?
             </div>
@@ -183,18 +268,6 @@ export function ChatWidget({ ai, whatsappNumber, suggestions }: { ai: boolean; w
             )}
           </div>
 
-          {waHref && (
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 border-t border-line bg-[#e8f5ee] px-4 py-2.5 text-[0.875rem] font-semibold text-[#14613d] hover:bg-[#dcf0e5]"
-              aria-label={ref ? `Chat with a person on WhatsApp about booking ${ref}` : "Chat with a person on WhatsApp"}
-            >
-              <MessageCircle size={18} aria-hidden /> Chat with a person on WhatsApp
-            </a>
-          )}
-
           <form onSubmit={submit} className="flex items-end gap-2 border-t border-line bg-surface p-3">
             <label htmlFor="chat-input" className="sr-only">
               Your question
@@ -220,6 +293,8 @@ export function ChatWidget({ ai, whatsappNumber, suggestions }: { ai: boolean; w
             </button>
           </form>
           <p className="bg-surface px-3 pb-2 text-center text-[0.6875rem] text-muted">Don’t share card details or passwords in chat.</p>
+            </>
+          )}
         </section>
       )}
     </>

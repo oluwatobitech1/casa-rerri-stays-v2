@@ -17,7 +17,7 @@ export function FeaturedHotelCard({ hotel, fromNightly, className }: { hotel: Pu
   const href = `/hotel/${hotel.slug}`;
   return (
     <article className={cn("group relative flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-raised)]", className)}>
-      <PhotoSlot photo={hotel.photos[0]!} className="aspect-[4/3]" sizes="(min-width:1024px) 30vw, (min-width:640px) 50vw, 100vw">
+      <PhotoSlot photo={hotel.photos[0]!} className="aspect-[4/3]" sizes="(min-width:1024px) 400px, (min-width:640px) 50vw, 100vw">
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           <Badge tone="dark">{hotel.type}</Badge>
           {hotel.isDemo && <Badge tone="warning">Demonstration</Badge>}

@@ -8,7 +8,7 @@ import { ButtonLink } from "@/components/ui/Button";
 export function OfferCard({ offer }: { offer: OfferView }) {
   return (
     <article className="group grid overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface shadow-[var(--shadow-card)] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
-      <PhotoSlot photo={offer.photo} className="aspect-[16/10] sm:aspect-auto sm:min-h-64" sizes="(min-width:1024px) 25vw, 100vw">
+      <PhotoSlot photo={offer.photo} className="aspect-[16/10] sm:aspect-auto sm:min-h-64" sizes="(min-width:1024px) 280px, (min-width:640px) 45vw, 100vw">
         {offer.isDemo && (
           <div className="absolute left-3 top-3">
             <Badge tone="warning">Demonstration offer</Badge>
