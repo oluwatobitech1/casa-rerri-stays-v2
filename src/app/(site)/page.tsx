@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, CalendarCheck, CreditCard, FileCheck2, Headset, LifeBuoy, Lock, MessageCircle, Search, ShieldCheck, Timer } from "lucide-react";
+import { CreditCard, FileCheck2, Headset, LifeBuoy, Lock, MessageCircle, ShieldCheck, Timer } from "lucide-react";
 import { HeroSearch } from "@/components/search/HeroSearch";
 import { FeaturedHotelCard } from "@/components/hotel/HotelCard";
 import { DestinationCard } from "@/components/hotel/DestinationCard";
 import { CategoryCard } from "@/components/home/CategoryCard";
 import { OfferCard } from "@/components/home/OfferCard";
 import { TestimonialCard } from "@/components/home/TestimonialCard";
+import { WhyBookSection } from "@/components/home/WhyBookSection";
+import { ListPropertySection } from "@/components/home/ListPropertySection";
 import { PhotoSlot } from "@/components/media/PhotoSlot";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ButtonLink } from "@/components/ui/Button";
@@ -23,13 +25,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-/** Each claim describes something the product actually does today. */
-const REASONS = [
-  { icon: Search, title: "Easy to find the right stay", body: "Search by city, area or hotel name, then filter by price, stars, facilities, meal plan and free cancellation." },
-  { icon: CalendarCheck, title: "Book in a few minutes", body: "Choose a room, add guest details and pay. Your room is held for 20 minutes while you check out." },
-  { icon: FileCheck2, title: "Clear total prices", body: "Taxes and service charges are shown before you pay, with a full breakdown for every night." },
-  { icon: BadgeCheck, title: "Casa Rerri and partner stays", body: "Casa Rerri’s own residences and partner hotels side by side, so you can compare in one place." },
-];
 
 const SECURITY = [
   { icon: Lock, text: "You pay on Paystack’s secure checkout — Casa Rerri never sees or stores your card details." },
@@ -72,6 +67,9 @@ export default async function HomePage() {
       paymentAccepted: "Card, bank transfer (via Paystack or Flutterwave)",
       ...(contact.supportEmail || contact.supportPhone
         ? { contactPoint: { "@type": "ContactPoint", contactType: "customer support", ...(contact.supportEmail && { email: contact.supportEmail }), ...(contact.supportPhone && { telephone: contact.supportPhone }), availableLanguage: "English" } }
+        : {}),
+      ...(contact.address
+        ? { address: { "@type": "PostalAddress", streetAddress: contact.address, addressCountry: "NG" } }
         : {}),
       ...(sameAs.length ? { sameAs } : {}),
     },
@@ -118,7 +116,7 @@ export default async function HomePage() {
               photo={{ src: homepage.heroImageUrl, alt: homepage.heroImageAlt || "Casa Rerri accommodation", tone: "dusk" }}
               className="hidden aspect-[4/3] rounded-[var(--radius-lg)] shadow-[var(--shadow-raised)] lg:block"
               priority
-              sizes="(min-width: 1024px) 45vw, 100vw"
+              sizes="(min-width: 1024px) 45vw, 1px"
             />
           )}
         </div>
@@ -238,26 +236,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ── Why book with Casa Rerri ─────────────────────────── */}
-      <section className="bg-surface py-16 sm:py-20" aria-labelledby="why-title">
-        <div className="container-page">
-          <Reveal>
-            <SectionHeading title={<span id="why-title">Why book with Casa Rerri?</span>} intro="Everything you need to find, compare and book a stay in one place." />
-          </Reveal>
-          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {REASONS.map((r, i) => (
-              <Reveal as="li" key={r.title} delay={i * 60} className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-line bg-ivory p-6">
-                <span className="grid size-11 place-items-center rounded-[var(--radius-sm)] bg-navy text-gold">
-                  <r.icon size={22} strokeWidth={1.8} aria-hidden />
-                </span>
-                <h3 className="type-title mt-1">{r.title}</h3>
-                <p className="text-[0.9375rem] text-ink-soft">{r.body}</p>
-              </Reveal>
-            ))}
-          </ul>
-        </div>
-      </section>
-
       {/* ── Trust & security + support ───────────────────────── */}
       <section className="py-16 sm:py-20" aria-labelledby="trust-title">
         <div className="container-page grid gap-6 lg:grid-cols-[1.25fr_1fr]">
@@ -321,6 +299,11 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* ── Why book with Casa Rerri (last section, just above the footer) ── */}
+      <WhyBookSection />
+
+      {/* ── List your property (partner call-to-action) ── */}
+      <ListPropertySection />
     </>
   );
 }

@@ -28,7 +28,7 @@ export default function AboutPage() {
               one place — with honest prices, clear policies and secure payment.
             </p>
           </div>
-          <PhotoSlot photo={{ alt: "Casa Rerri residence interior", tone: "clay" }} className="aspect-[4/3] rounded-[var(--radius-lg)]" sizes="50vw" />
+          <PhotoSlot photo={{ alt: "Casa Rerri residence interior", tone: "clay" }} className="aspect-[4/3] rounded-[var(--radius-lg)]" sizes="(min-width:1024px) 600px, 100vw" />
         </div>
       </section>
       <section className="container-page py-20">

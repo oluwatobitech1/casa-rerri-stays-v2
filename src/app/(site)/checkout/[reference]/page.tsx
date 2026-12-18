@@ -41,7 +41,7 @@ export default async function GuestDetailsPage({ params }: { params: Promise<{ r
           <GuestForm b={b} />
         </div>
         <aside aria-label="Booking summary" className="order-first lg:order-none">
-          <div className="flex flex-col gap-5 lg:sticky lg:top-24">
+          <div className="flex flex-col gap-5 lg:sticky lg:top-[144px]">
             <BookingSummary b={b} />
             <PriceBreakdownCard b={b} />
           </div>

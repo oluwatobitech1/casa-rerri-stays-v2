@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ChatWidget } from "@/components/layout/ChatWidget";
 import { CookieBanner } from "@/components/layout/CookieBanner";
+import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { aiEnabled } from "@/server/assistant";
 import { SignupOfferPopup } from "@/components/layout/SignupOfferPopup";
 import { currentUser } from "@/server/auth/session";
@@ -19,7 +20,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   ]);
   const hasDemo = (demo[0]?.n ?? 0) > 0 || process.env.MOCK_SUPPLIER_ENABLED === "true";
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-espresso focus:px-4 focus:py-2 focus:text-ivory">
         Skip to content
       </a>
@@ -38,6 +39,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         whatsappNumber={contact.whatsappNumber}
         suggestions={["How do I book a stay?", "Can I cancel my booking?", "Is there a discount for creating an account?", "Which payment methods can I use?"]}
       />
+      <MobileTabBar signedIn={!!user} />
       <CookieBanner />
       {!user && offer.enabled && offer.percent > 0 && <SignupOfferPopup percent={offer.percent} firstBookingOnly={offer.firstBookingOnly} />}
     </div>

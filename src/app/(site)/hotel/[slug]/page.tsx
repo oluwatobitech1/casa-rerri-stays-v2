@@ -183,7 +183,7 @@ export default async function HotelPage({ params, searchParams }: Props) {
         </div>
 
         <aside className="order-first lg:order-none" aria-label="Your stay">
-          <div className="lg:sticky lg:top-24">
+          <div className="lg:sticky lg:top-[144px]">
             <HotelBookingPanel slug={hotel.slug} criteria={criteria} cheapest={cheapest} />
           </div>
         </aside>

@@ -77,7 +77,7 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
           <ReviewForm b={b} options={options} recommended={gw.recommended} retry={retry === "1"} />
         </div>
         <aside aria-label="Booking summary" className="order-first lg:order-none">
-          <div className="flex flex-col gap-5 lg:sticky lg:top-24">
+          <div className="flex flex-col gap-5 lg:sticky lg:top-[144px]">
             <BookingSummary b={b} />
             <PriceBreakdownCard b={b} />
           </div>

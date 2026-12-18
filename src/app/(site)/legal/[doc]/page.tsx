@@ -23,7 +23,7 @@ export default async function LegalPage({ params }: { params: Promise<{ doc: str
   const approved = process.env.LEGAL_TEXT_APPROVED === "true";
   return (
     <div className="container-page grid gap-10 py-14 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16">
-      <nav aria-label="Policies" className="flex gap-2 overflow-x-auto lg:sticky lg:top-24 lg:flex-col lg:self-start">
+      <nav aria-label="Policies" className="flex gap-2 overflow-x-auto lg:sticky lg:top-[144px] lg:flex-col lg:self-start">
         {Object.entries(DOCS).map(([k, v]) => (
           <Link key={k} href={`/legal/${k}`} aria-current={k === doc ? "page" : undefined} className={cn("shrink-0 rounded-[var(--radius-sm)] px-3 py-2.5 text-[0.9375rem]", k === doc ? "bg-espresso text-ivory" : "text-ink-soft hover:bg-linen")}>
             {v.title}

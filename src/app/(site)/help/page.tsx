@@ -50,7 +50,7 @@ export default async function HelpPage() {
             </section>
           ))}
         </div>
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-[144px] lg:self-start">
           <div className="rounded-[var(--radius-md)] border border-line bg-surface p-6">
             <FileSearch size={22} className="text-deep-blue" aria-hidden />
             <h2 className="type-title mt-3">Find your booking</h2>
