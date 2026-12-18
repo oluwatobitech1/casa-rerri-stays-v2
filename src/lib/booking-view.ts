@@ -22,6 +22,8 @@ export interface BookingView {
   guest: { firstName: string; lastName: string; email: string; phone: string; nationality: string; additionalGuests: string[]; specialRequests: string };
   currency: CurrencyCode;
   roomTotal: number;
+  discountPercent: number;
+  discount: number;
   taxes: number;
   serviceCharge: number;
   total: number;

@@ -138,7 +138,7 @@ async function markPaid(attempt: PaymentAttempt, v: VerifyResult) {
       .returning();
     if (!a) return "noop" as const;
     const [b] = await tx.execute<Booking>(sql`select * from bookings where id = ${attempt.bookingId} for update`).then((r) => r.rows);
-    const booking = b as unknown as { status: string; markup: string; service_charge: string };
+    const booking = b as unknown as { status: string; markup: string; service_charge: string; discount?: string };
     if (["draft", "awaiting_payment", "failed"].includes(booking.status)) {
       const fee = v.fee ?? 0;
       const [{ n }] = (await tx.execute<{ n: string }>(sql`select nextval('invoice_seq') as n`)).rows as [{ n: string }];
@@ -148,7 +148,7 @@ async function markPaid(attempt: PaymentAttempt, v: VerifyResult) {
           status: "paid",
           paidAt: new Date(),
           gatewayFee: fee,
-          margin: margin({ markup: Number(booking.markup), serviceCharge: Number(booking.service_charge) }, fee),
+          margin: margin({ markup: Number(booking.markup), serviceCharge: Number(booking.service_charge), discount: Number(booking.discount ?? 0) }, fee),
           invoiceNumber: `INV-${new Date().getUTCFullYear()}-${String(n).padStart(6, "0")}`,
           updatedAt: new Date(),
         })

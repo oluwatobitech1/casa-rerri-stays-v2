@@ -31,6 +31,8 @@ export function toView(b: Booking): BookingView {
     },
     currency: b.currency,
     roomTotal: b.roomTotal,
+    discountPercent: Number(b.discountPercent),
+    discount: Number(b.discount),
     taxes: b.taxes,
     serviceCharge: b.serviceCharge,
     total: b.total,

@@ -134,13 +134,14 @@ export async function invoicePdf(b: Booking, payment: { gateway: string; referen
   section(d, "Charges");
   const lines: [string, number][] = [
     [`Accommodation (${b.rooms} room${b.rooms === 1 ? "" : "s"} × ${b.nights} night${b.nights === 1 ? "" : "s"})`, b.roomTotal],
+    ...(Number(b.discount) > 0 ? ([[`Member discount (${Number(b.discountPercent)}%)`, -Number(b.discount)]] as [string, number][]) : []),
     ["Taxes (VAT)", b.taxes],
     ["Service charge", b.serviceCharge],
   ];
   for (const [k, v] of lines) {
     const y = d.y;
     d.font("sans").fontSize(10.5).fillColor(C.soft).text(k, 50, y, { width: 330 });
-    d.font("semi").fillColor(C.ink).text(money(v, b.currency), 380, y, { width: 165, align: "right" });
+    d.font("semi").fillColor(v < 0 ? C.green : C.ink).text(v < 0 ? `- ${money(-v, b.currency)}` : money(v, b.currency), 380, y, { width: 165, align: "right" });
     d.moveDown(0.6);
   }
   d.moveTo(50, d.y).lineTo(545, d.y).strokeColor(C.ink).lineWidth(1).stroke();

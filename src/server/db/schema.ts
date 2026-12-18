@@ -299,6 +299,9 @@ export const bookings = pgTable(
     netCurrency: text("net_currency").notNull(),
     markup: money("markup").notNull(),
     roomTotal: money("room_total").notNull(),
+    /** Member discount (first booking with an account). Taxes are on the discounted price. */
+    discountPercent: numeric("discount_percent", { precision: 5, scale: 2, mode: "number" }).notNull().default(0),
+    discount: money("discount").notNull().default(0),
     taxes: money("taxes").notNull(),
     serviceCharge: money("service_charge").notNull(),
     total: money("total").notNull(),

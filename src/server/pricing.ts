@@ -24,6 +24,8 @@ export interface QuoteInput {
   pricing: SettingsMap["pricing"];
   fx: SettingsMap["fx"];
   markupRules: MarkupRuleLite[];
+  /** Member discount on the room price (0–50). Taxes and service charge are worked out on the discounted price. */
+  discountPercent?: number;
 }
 
 export interface Quote {
@@ -33,7 +35,9 @@ export interface Quote {
   netCurrency: Ccy;
   markupPercent: number;
   markup: number; // charge currency
-  roomTotal: number; // charge currency, after markup
+  roomTotal: number; // charge currency, after markup, before any discount
+  discountPercent: number;
+  discount: number; // member discount, charge currency
   taxes: number;
   serviceCharge: number;
   total: number;
@@ -72,9 +76,12 @@ export function quote(i: QuoteInput): Quote {
   const netInCharge = convert(netCost, i.netCurrency, c, fx);
   const roomTotal = round(nightly.reduce((s, n) => s + n.amount, 0), c);
   const markup = round(roomTotal - netInCharge, c);
-  const taxes = round(roomTotal * (i.pricing.vatPercent / 100), c);
+  const discountPercent = Math.min(50, Math.max(0, i.discountPercent ?? 0));
+  const discount = round(roomTotal * (discountPercent / 100), c);
+  const charged = roomTotal - discount;
+  const taxes = round(charged * (i.pricing.vatPercent / 100), c);
   const sc = i.pricing.serviceCharge;
-  const serviceCharge = round(sc.type === "percent" ? roomTotal * (sc.value / 100) : convert(sc.value, "NGN", c, fx), c);
+  const serviceCharge = round(sc.type === "percent" ? charged * (sc.value / 100) : convert(sc.value, "NGN", c, fx), c);
   return {
     currency: c,
     fxRate: fx,
@@ -83,16 +90,18 @@ export function quote(i: QuoteInput): Quote {
     markupPercent: pct,
     markup,
     roomTotal,
+    discountPercent,
+    discount,
     taxes,
     serviceCharge,
-    total: round(roomTotal + taxes + serviceCharge, c),
+    total: round(charged + taxes + serviceCharge, c),
     nightly,
   };
 }
 
 /** Margin after the gateway fee, in charge currency (FR-9.4). */
-export function margin(q: Pick<Quote, "markup" | "serviceCharge">, gatewayFee: number): number {
-  return Math.round((q.markup + q.serviceCharge - gatewayFee) * 100) / 100;
+export function margin(q: Pick<Quote, "markup" | "serviceCharge"> & { discount?: number }, gatewayFee: number): number {
+  return Math.round((q.markup - (q.discount ?? 0) + q.serviceCharge - gatewayFee) * 100) / 100;
 }
 
 /**

@@ -21,6 +21,8 @@ export interface SettingsMap {
   booking: { holdMinutes: number; maxRooms: number; maxNights: number };
   /** Homepage hero photograph (uploaded in Admin → Content). Null shows the navy hero without a photo. */
   homepage: { heroImageUrl: string | null; heroImageAlt: string };
+  /** Sign-up offer: percentage off the room price for signed-in customers (first paid booking only when firstBookingOnly). */
+  memberDiscount: { enabled: boolean; percent: number; firstBookingOnly: boolean };
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -37,6 +39,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   },
   booking: { holdMinutes: 20, maxRooms: 5, maxNights: 30 },
   homepage: { heroImageUrl: null, heroImageAlt: "" },
+  memberDiscount: { enabled: true, percent: 10, firstBookingOnly: true },
 };
 
 export async function getSetting<K extends keyof SettingsMap>(key: K): Promise<SettingsMap[K]> {

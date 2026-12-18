@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { SearchCriteria } from "@/lib/types";
 import { validateCriteria } from "@/lib/search-params";
 import { env } from "../config/server-env";
@@ -8,7 +8,7 @@ import type { Booking } from "../db/schema";
 import { nightsISO } from "../dates";
 import { adapterFor, fitsParty, parseHotelSlug, pricingContext } from "../catalog";
 import { quote, refundFor } from "../pricing";
-import { getSettings } from "../settings";
+import { getSetting, getSettings } from "../settings";
 import { bookingReference } from "../payments/references";
 import { sendEmail } from "../email/send";
 import { templates, type BookingMailData } from "../email/templates";
@@ -66,6 +66,20 @@ export async function getBookingByRef(reference: string) {
   return (await db.query.bookings.findFirst({ where: eq(schema.bookings.reference, reference) })) ?? null;
 }
 
+/* ── Member discount (sign-up offer) ─────────────────────────────────── */
+
+/** Percent off the room price this account qualifies for right now (0 if none). Decided on the server only. */
+export async function memberDiscountFor(userId: string | null | undefined): Promise<number> {
+  if (!userId) return 0;
+  const offer = await getSetting("memberDiscount");
+  if (!offer.enabled || !(offer.percent > 0)) return 0;
+  if (offer.firstBookingOnly) {
+    const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.bookings).where(and(eq(schema.bookings.userId, userId), isNotNull(schema.bookings.paidAt)));
+    if ((row?.n ?? 0) > 0) return 0;
+  }
+  return Math.min(50, offer.percent);
+}
+
 /* ── 1. Room selection → draft with a 20-minute hold (FR-3.4) ───────── */
 
 export async function createDraft(input: { slug: string; rateKey: string; criteria: SearchCriteria; currency: "NGN" | "USD"; user: SessionUser | null }) {
@@ -84,7 +98,8 @@ export async function createDraft(input: { slug: string; rateKey: string; criter
   if (!fitsParty(room, c)) throw new BookingError("This room can’t take your party for these dates. Try more rooms or another room type.");
 
   const ctx = await pricingContext();
-  const q = quote({ nightlyNet: rate.nightlyNet, netCurrency: rate.netCurrency, rooms: c.rooms, source, destinationId: n.hotel.destinationId, chargeCurrency: input.currency, pricing: ctx.pricing, fx: ctx.fx, markupRules: ctx.markupRules });
+  const discountPercent = await memberDiscountFor(input.user?.id);
+  const q = quote({ nightlyNet: rate.nightlyNet, netCurrency: rate.netCurrency, rooms: c.rooms, source, destinationId: n.hotel.destinationId, chargeCurrency: input.currency, pricing: ctx.pricing, fx: ctx.fx, markupRules: ctx.markupRules, discountPercent });
 
   for (let tries = 0; tries < 5; tries++) {
     try {
@@ -135,6 +150,8 @@ export async function createDraft(input: { slug: string; rateKey: string; criter
           netCurrency: q.netCurrency,
           markup: q.markup,
           roomTotal: q.roomTotal,
+          discountPercent: q.discountPercent,
+          discount: q.discount,
           taxes: q.taxes,
           serviceCharge: q.serviceCharge,
           total: q.total,
@@ -209,13 +226,15 @@ export async function recheck(b: Booking): Promise<RecheckOutcome> {
   const ctx = await pricingContext();
   const destinationId = b.propertyId ? ((await db.query.properties.findFirst({ where: eq(schema.properties.id, b.propertyId) }))?.destinationId ?? null) : null;
   // FX was locked when the room was selected; keep it.
-  const qq = quote({ nightlyNet: res.rate.nightlyNet, netCurrency: res.rate.netCurrency, rooms: b.rooms, source: b.source, destinationId, chargeCurrency: b.currency, pricing: ctx.pricing, fx: { ...ctx.fx, ngnPerUsd: b.fxRate }, markupRules: ctx.markupRules });
+  // The discount still has to be earned at payment time (e.g. not already used on another booking).
+  const discountPercent = b.discountPercent > 0 ? Math.min(b.discountPercent, await memberDiscountFor(b.userId)) : 0;
+  const qq = quote({ nightlyNet: res.rate.nightlyNet, netCurrency: res.rate.netCurrency, rooms: b.rooms, source: b.source, destinationId, chargeCurrency: b.currency, pricing: ctx.pricing, fx: { ...ctx.fx, ngnPerUsd: b.fxRate }, markupRules: ctx.markupRules, discountPercent });
   const total = qq.total;
   const holdUntil = new Date(Math.max(b.holdExpiresAt.getTime(), hold().getTime()));
   if (Math.abs(total - b.total) >= 0.01) {
     await db
       .update(schema.bookings)
-      .set({ netCost: qq.netCost, markup: qq.markup, roomTotal: qq.roomTotal, taxes: qq.taxes, serviceCharge: qq.serviceCharge, total: qq.total, nightly: qq.nightly, cancellationPolicy: res.rate.cancellationPolicy, refundable: res.rate.refundable, priceConfirmedAt: null, holdExpiresAt: holdUntil, updatedAt: new Date() })
+      .set({ netCost: qq.netCost, markup: qq.markup, roomTotal: qq.roomTotal, discountPercent: qq.discountPercent, discount: qq.discount, taxes: qq.taxes, serviceCharge: qq.serviceCharge, total: qq.total, nightly: qq.nightly, cancellationPolicy: res.rate.cancellationPolicy, refundable: res.rate.refundable, priceConfirmedAt: null, holdExpiresAt: holdUntil, updatedAt: new Date() })
       .where(eq(schema.bookings.id, b.id));
     await addEvent(b.id, "supplier", "Price changed at recheck — guest must re-confirm", { old: b.total, new: total });
     return { ok: false, reason: "price_changed", oldTotal: b.total, newTotal: total, currency: b.currency };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convert, markupPercentFor, quote, refundFor } from "@/server/pricing";
+import { convert, margin, markupPercentFor, quote, refundFor } from "@/server/pricing";
 
 const pricing = { vatPercent: 7.5, serviceCharge: { type: "percent" as const, value: 5, refundable: false }, confirmed: true };
 const fx = { ngnPerUsd: 1500, asOf: "2026-12-16", confirmed: true };
@@ -33,6 +33,19 @@ describe("quote", () => {
     expect(q.serviceCharge).toBe(22000);
     expect(q.total).toBe(495000);
     expect(q.netCost).toBe(400000);
+  });
+  it("member discount comes off the room price; VAT and service charge follow the discounted price", () => {
+    const q = quote({ nightlyNet: nights, netCurrency: "NGN", rooms: 2, source: "hotelbeds", chargeCurrency: "NGN", pricing, fx, markupRules: rules, discountPercent: 10 });
+    expect(q.roomTotal).toBe(440000);
+    expect(q.discount).toBe(44000);
+    expect(q.taxes).toBe(29700); // 7.5% of 396,000
+    expect(q.serviceCharge).toBe(19800); // 5% of 396,000
+    expect(q.total).toBe(445500); // 495,000 × 0.9
+    expect(margin({ markup: q.markup, serviceCharge: q.serviceCharge, discount: q.discount }, 0)).toBe(15800);
+  });
+  it("discount is capped and defaults to none", () => {
+    expect(quote({ nightlyNet: nights, netCurrency: "NGN", rooms: 1, source: "x", chargeCurrency: "NGN", pricing, fx, markupRules: [] }).discount).toBe(0);
+    expect(quote({ nightlyNet: nights, netCurrency: "NGN", rooms: 1, source: "x", chargeCurrency: "NGN", pricing, fx, markupRules: [], discountPercent: 90 }).discountPercent).toBe(50);
   });
   it("converts USD supplier rates into an NGN charge", () => {
     const q = quote({ nightlyNet: [{ date: "2027-01-10", amount: 100 }], netCurrency: "USD", rooms: 1, source: "demo-supplier", destinationId: "dubai", chargeCurrency: "NGN", pricing, fx, markupRules: rules });
