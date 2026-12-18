@@ -34,7 +34,8 @@ export function SearchResultsView({
   const router = useRouter();
   const query = criteriaToQuery(criteria);
   const nights = nightsBetween(criteria.checkIn, criteria.checkOut);
-  const [filters, setFilters] = useState<SearchFilters>(initialType ? { ...EMPTY_FILTERS, types: [initialType] } : EMPTY_FILTERS);
+  const initialTypes = (initialType ?? "").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 8);
+  const [filters, setFilters] = useState<SearchFilters>(initialTypes.length ? { ...EMPTY_FILTERS, types: initialTypes } : EMPTY_FILTERS);
   const [sort, setSort] = useState<SortKey>("recommended");
   const [modifying, setModifying] = useState(!!error && !results.length);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -116,7 +117,7 @@ export function SearchResultsView({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 id="results-title" className="type-h2">
-                {criteria.destination ? `Stays in ${criteria.destination}` : initialType ? `${initialType}s` : "All stays"}
+                {criteria.destination ? `Stays in ${criteria.destination}` : initialTypes.length === 1 ? `${initialTypes[0]}s` : initialTypes.length ? (initialTypes.every((t) => /hotel/i.test(t)) ? "Hotels" : initialTypes.every((t) => /apartment/i.test(t)) ? "Apartments" : "Selected stays") : "All stays"}
               </h1>
               <p className="mt-1 text-ink-soft" aria-live="polite">
                 {error ? "" : `${plural(shown.length, "property", "properties")} available`}

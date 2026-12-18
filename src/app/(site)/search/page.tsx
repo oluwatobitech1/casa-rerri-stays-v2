@@ -35,7 +35,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
       supplierIssues={outcome.failures.length}
       error={outcome.error ? "We couldn’t load results right now." : valid ? null : Object.values(errors)[0]!}
       suggestions={sugg}
-      initialType={typeof sp.type === "string" ? sp.type.slice(0, 60) : null}
+      initialType={typeof sp.type === "string" ? sp.type.slice(0, 200) : null}
     />
   );
 }

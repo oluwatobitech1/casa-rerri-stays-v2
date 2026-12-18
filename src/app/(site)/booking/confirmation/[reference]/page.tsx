@@ -39,11 +39,11 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ r
           <dl className="grid gap-px overflow-hidden rounded-[var(--radius-md)] border border-line bg-line sm:grid-cols-2">
             <div className="bg-surface p-5">
               <dt className="text-[0.8125rem] text-muted">Casa Rerri reference</dt>
-              <dd className="mt-1 font-serif text-[1.75rem] font-semibold text-ink">{b.reference}</dd>
+              <dd className="mt-1 text-[1.75rem] font-bold text-ink">{b.reference}</dd>
             </div>
             <div className="bg-surface p-5">
               <dt className="text-[0.8125rem] text-muted">Hotel confirmation</dt>
-              <dd className="mt-1 font-serif text-[1.75rem] font-semibold text-ink">{b.hotelConfirmation}</dd>
+              <dd className="mt-1 text-[1.75rem] font-bold text-ink">{b.hotelConfirmation}</dd>
             </div>
           </dl>
           <div className="flex flex-wrap gap-3">

@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   serverExternalPackages: ["pdfkit", "@node-rs/argon2", "pg"],
-  outputFileTracingIncludes: { "/api/bookings/**": ["./assets/fonts/**"], "/payment/**": ["./assets/fonts/**"], "/api/**": ["./assets/fonts/**"], "/admin/**": ["./assets/fonts/**"] },
+  outputFileTracingIncludes: { "/api/bookings/**": ["./assets/fonts/**", "./assets/brand/**"], "/payment/**": ["./assets/fonts/**", "./assets/brand/**"], "/api/**": ["./assets/fonts/**", "./assets/brand/**"], "/admin/**": ["./assets/fonts/**", "./assets/brand/**"] },
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   images: {
     remotePatterns: [
