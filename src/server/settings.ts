@@ -8,7 +8,13 @@ import { db, schema } from "./db/client";
  */
 export interface SettingsMap {
   pricing: { vatPercent: number; serviceCharge: { type: "percent" | "fixed"; value: number; refundable: boolean }; confirmed: boolean };
-  fx: { ngnPerUsd: number; asOf: string; confirmed: boolean };
+  fx: {
+    ngnPerUsd: number;
+    asOf: string;
+    confirmed: boolean;
+    /** US$ per €1, for suppliers that price in euros (e.g. Hotelbeds test accounts). 0 = not set: euro-priced rooms are skipped. */
+    usdPerEur?: number;
+  };
   gateways: { paystack: { enabled: boolean; usdEnabled: boolean }; flutterwave: { enabled: boolean } };
   contact: {
     supportEmail: string;
@@ -27,7 +33,7 @@ export interface SettingsMap {
 
 export const SETTING_DEFAULTS: SettingsMap = {
   pricing: { vatPercent: 7.5, serviceCharge: { type: "percent", value: 5, refundable: false }, confirmed: false },
-  fx: { ngnPerUsd: 1550, asOf: "2026-12-16", confirmed: false },
+  fx: { ngnPerUsd: 1550, asOf: "2026-12-16", confirmed: false, usdPerEur: 0 },
   gateways: { paystack: { enabled: true, usdEnabled: false }, flutterwave: { enabled: true } },
   contact: {
     // Business contact details supplied by the owner (Dec 2026). Admin → Site content overrides these.

@@ -118,11 +118,16 @@ export default async function Revenue() {
           <Card title="Daily exchange rate">
             <p className="mb-3 text-[0.875rem] text-ink-soft">
               Current: ₦{s.fx.ngnPerUsd.toLocaleString("en-GB")} per US$1, set {s.fx.asOf}. USD prices are locked at room selection.
+              {s.fx.usdPerEur ? ` Euro supplier prices convert at US$${s.fx.usdPerEur} per €1.` : " Euro rate not set: supplier rooms priced in euros are hidden."}
             </p>
             <ActionForm action={saveFx} submit="Update rate" inline>
               <label className={labelCls}>
                 NGN per 1 USD
                 <input name="ngnPerUsd" type="number" step="0.01" min={100} defaultValue={s.fx.ngnPerUsd} className={`${inputCls} w-40`} />
+              </label>
+              <label className={labelCls}>
+                USD per 1 EUR
+                <input name="usdPerEur" type="number" step="0.0001" min={0.5} max={3} defaultValue={s.fx.usdPerEur || ""} placeholder="e.g. 1.08" className={`${inputCls} w-40`} />
               </label>
             </ActionForm>
           </Card>

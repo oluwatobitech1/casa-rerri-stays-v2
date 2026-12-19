@@ -61,7 +61,14 @@ describe("Hotelbeds normalisation (published response shape)", () => {
     expect(n.rooms[0]!.available).toBe(2);
   });
   it("skips hotels priced in unsupported currencies", () => {
-    expect(normaliseHotel({ ...h, currency: "EUR" }, c)).toBeNull();
+    expect(normaliseHotel({ ...h, currency: "EUR" }, c)).toBeNull(); // no euro rate set
+    expect(normaliseHotel({ ...h, currency: "GBP" }, c, 1.1)).toBeNull();
+  });
+  it("converts euro prices to USD at the admin-set rate", () => {
+    const n = normaliseHotel({ ...h, currency: "EUR" }, c, 1.1)!;
+    const r1 = n.rooms[0]!.rates[0]!;
+    expect(r1.netCurrency).toBe("USD");
+    expect(r1.nightlyNet.reduce((t, x) => t + x.amount, 0)).toBeCloseTo(495, 2); // €450 × 1.1
   });
 });
 

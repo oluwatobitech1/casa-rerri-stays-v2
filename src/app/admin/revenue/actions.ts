@@ -29,12 +29,15 @@ export async function saveFx(_p: ActionState, f: FormData): Promise<ActionState>
   const actor = await assertStaff("revenue.manage");
   const rate = num(f.get("ngnPerUsd"));
   if (!(rate >= 100 && rate <= 100000)) return { error: "Enter NGN per 1 USD (for example 1550)." };
+  const eurRaw = String(f.get("usdPerEur") ?? "").trim();
+  const usdPerEur = eurRaw === "" ? 0 : num(eurRaw);
+  if (eurRaw !== "" && !(usdPerEur >= 0.5 && usdPerEur <= 3)) return { error: "Enter US$ per 1 EUR (for example 1.08), or leave it empty." };
   const before = (await getSettings()).fx;
-  const after = { ngnPerUsd: rate, asOf: new Date().toISOString().slice(0, 10), confirmed: true };
+  const after = { ngnPerUsd: rate, asOf: new Date().toISOString().slice(0, 10), confirmed: true, usdPerEur };
   await setSetting("fx", after, actor.id);
   await audit(actor, "settings.fx", "settings", "fx", before, after);
   revalidatePath("/admin/revenue");
-  return { ok: `Rate set: ₦${rate.toLocaleString("en-GB")} per US$1.` };
+  return { ok: `Rate set: ₦${rate.toLocaleString("en-GB")} per US$1${usdPerEur ? `, US$${usdPerEur} per €1` : ""}.` };
 }
 
 export async function saveGateways(_p: ActionState, f: FormData): Promise<ActionState> {

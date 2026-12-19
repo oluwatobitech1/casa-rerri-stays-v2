@@ -1,6 +1,7 @@
 import "server-only";
 import type { PublicHotel, SearchCriteria } from "@/lib/types";
 import { env } from "../../config/server-env";
+import { getSetting } from "../../settings";
 import { sha256 } from "../../security/crypto";
 import { httpJson, supplierCall } from "../log";
 import { NotConfiguredError, SupplierError, type CheckRateResult, type SupplierBookingResult, type NetHotel, type NetRate, type NetRoom, type SupplierAdapter } from "../types";
@@ -62,8 +63,21 @@ function occupancies(c: SearchCriteria) {
 
 const stars = (cat?: string) => Number((cat ?? "").match(/(\d)/)?.[1] ?? 0);
 
-export function normaliseHotel(h: HbHotel, c: SearchCriteria): NetHotel | null {
-  if (h.currency !== "NGN" && h.currency !== "USD") return null; // pricing supports NGN/USD only
+/**
+ * Pricing works in NGN and USD. Euro prices (Hotelbeds test accounts price in EUR) are converted
+ * to USD at the admin-set rate (Admin → Revenue); without that rate, or for other currencies, null.
+ */
+export function supportedCurrency(currency: string, usdPerEur: number): { currency: "NGN" | "USD"; factor: number } | null {
+  if (currency === "NGN" || currency === "USD") return { currency, factor: 1 };
+  if (currency === "EUR" && usdPerEur > 0) return { currency: "USD", factor: usdPerEur };
+  return null;
+}
+
+const usdPerEurNow = async () => (await getSetting("fx")).usdPerEur ?? 0;
+
+export function normaliseHotel(h: HbHotel, c: SearchCriteria, usdPerEur = 0): NetHotel | null {
+  const cur = supportedCurrency(h.currency, usdPerEur);
+  if (!cur) return null;
   const hotel: PublicHotel = {
     id: String(h.code),
     slug: `hotelbeds--${h.code}`,
@@ -96,14 +110,15 @@ export function normaliseHotel(h: HbHotel, c: SearchCriteria): NetHotel | null {
     highlights: [],
     photo: { alt: r.name, tone: "linen" },
     available: Math.min(...r.rates.map((x) => x.allotment ?? 99)),
-    rates: r.rates.map((x) => normaliseRate(x, String(h.code), r.code, h.currency as "NGN" | "USD", c)),
+    rates: r.rates.map((x) => normaliseRate(x, String(h.code), r.code, cur.currency, c, cur.factor)),
   }));
   return { hotel, rooms };
 }
 
-export function normaliseRate(x: HbRate, hotelId: string, roomId: string, currency: "NGN" | "USD", c: SearchCriteria): NetRate {
-  const total = Number(x.net);
-  const tiers = (x.cancellationPolicies ?? []).map((p) => ({ from: p.from, amount: Number(p.amount) }));
+export function normaliseRate(x: HbRate, hotelId: string, roomId: string, currency: "NGN" | "USD", c: SearchCriteria, factor = 1): NetRate {
+  const conv = (n: number) => Math.round(n * factor * 100) / 100;
+  const total = conv(Number(x.net));
+  const tiers = (x.cancellationPolicies ?? []).map((p) => ({ from: p.from, amount: conv(Number(p.amount)) }));
   // a penalty from booking time means non-refundable
   const refundable = tiers.length === 0 || new Date(tiers[0]!.from) > new Date(Date.now() + 3600_000);
   return {
@@ -131,30 +146,35 @@ export const hotelbedsAdapter: SupplierAdapter = {
     const code = parseMap(process.env.HOTELBEDS_DESTINATIONS)[c.destination.trim().toLowerCase()];
     if (!code) return []; // destination not mapped for Hotelbeds
     const body = { stay: { checkIn: c.checkIn, checkOut: c.checkOut }, occupancies: occupancies(c), destination: { code } };
+    const usdPerEur = await usdPerEurNow();
     return supplierCall({ source: "hotelbeds", operation: "search", request: body, retries: 1 }, async () => {
       const res = await httpJson(`${base()}/hotel-api/1.0/hotels`, { method: "POST", headers: headers(), body: JSON.stringify(body), signal });
-      const hotels = ((res.body as { hotels?: { hotels?: HbHotel[] } }).hotels?.hotels ?? []).map((h) => normaliseHotel(h, c)).filter((h): h is NetHotel => !!h);
+      const hotels = ((res.body as { hotels?: { hotels?: HbHotel[] } }).hotels?.hotels ?? []).map((h) => normaliseHotel(h, c, usdPerEur)).filter((h): h is NetHotel => !!h);
       return { result: hotels, raw: res.text };
     });
   },
 
   async getHotel(id, c) {
     const body = { stay: { checkIn: c.checkIn, checkOut: c.checkOut }, occupancies: occupancies(c), hotels: { hotel: [Number(id)] } };
+    const usdPerEur = await usdPerEurNow();
     return supplierCall({ source: "hotelbeds", operation: "getHotel", request: body, retries: 1 }, async () => {
       const res = await httpJson(`${base()}/hotel-api/1.0/hotels`, { method: "POST", headers: headers(), body: JSON.stringify(body) });
       const h = (res.body as { hotels?: { hotels?: HbHotel[] } }).hotels?.hotels?.[0];
-      return { result: h ? normaliseHotel(h, c) : null, raw: res.text };
+      return { result: h ? normaliseHotel(h, c, usdPerEur) : null, raw: res.text };
     });
   },
 
   async checkRate(rateKey, c, ctx) {
     const body = { rooms: [{ rateKey }] };
+    const usdPerEur = await usdPerEurNow();
     return supplierCall<CheckRateResult>({ source: "hotelbeds", operation: "checkRate", request: body, retries: 1 }, async () => {
       const res = await httpJson(`${base()}/hotel-api/1.0/checkrates`, { method: "POST", headers: headers(), body: JSON.stringify(body) });
       const hotel = (res.body as { hotel?: HbHotel }).hotel;
       const rate = hotel?.rooms?.[0]?.rates?.[0];
       if (!hotel || !rate) return { result: { bookable: false, rate: null, reason: "Rate no longer available" }, raw: res.text };
-      return { result: { bookable: true, rate: normaliseRate(rate, ctx.supplierHotelId, ctx.roomId, hotel.currency as "NGN" | "USD", c) }, raw: res.text };
+      const cur = supportedCurrency(hotel.currency, usdPerEur);
+      if (!cur) return { result: { bookable: false, rate: null, reason: `Supplier currency ${hotel.currency} isn't set up for pricing` }, raw: res.text };
+      return { result: { bookable: true, rate: normaliseRate(rate, ctx.supplierHotelId, ctx.roomId, cur.currency, c, cur.factor) }, raw: res.text };
     });
   },
 
