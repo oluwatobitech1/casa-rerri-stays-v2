@@ -92,6 +92,8 @@ export async function requireUser(next = "/my-bookings"): Promise<SessionUser> {
 export async function requireStaff(permission: Permission): Promise<SessionUser> {
   const u = await currentUser();
   if (!u) redirect(`/login?next=${encodeURIComponent("/admin")}`);
+  // A guest account can't see any admin page: send it outside /admin, or the redirect below would loop.
+  if (!STAFF_ROLES.includes(u.role)) redirect("/staff-only");
   if (!can(u.role, permission)) redirect("/admin?denied=1");
   return u;
 }

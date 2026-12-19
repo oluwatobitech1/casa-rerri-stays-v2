@@ -33,8 +33,18 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
       .from(schema.supplierCalls)
       .where(gte(schema.supplierCalls.createdAt, since))
       .groupBy(schema.supplierCalls.source),
+    // Only the columns the table shows: each row also stores up to 200 KB of raw supplier response.
     db
-      .select()
+      .select({
+        id: schema.supplierCalls.id,
+        source: schema.supplierCalls.source,
+        operation: schema.supplierCalls.operation,
+        ok: schema.supplierCalls.ok,
+        error: schema.supplierCalls.error,
+        durationMs: schema.supplierCalls.durationMs,
+        bookingId: schema.supplierCalls.bookingId,
+        createdAt: schema.supplierCalls.createdAt,
+      })
       .from(schema.supplierCalls)
       .where(and(source ? eq(schema.supplierCalls.source, source) : undefined, sp.errors ? eq(schema.supplierCalls.ok, false) : undefined))
       .orderBy(desc(schema.supplierCalls.createdAt))
