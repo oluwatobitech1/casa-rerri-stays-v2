@@ -34,6 +34,7 @@ One Next.js application (web + API + admin) and one PostgreSQL database. No Redi
 6. Run a live ₦100 payment on each gateway and refund it (PRD Day 15).
 
 ## Operations
+- Netlify secret scanning: `netlify.toml` excludes only the database TLS mode (`DATABASE_SSL`) and the public Next.js environment and site URL (`NEXT_PUBLIC_APP_ENV`, `NEXT_PUBLIC_SITE_URL`). These settings are not credentials and can appear in build output. Keep database connection strings, keys, and other credentials marked as secrets and out of the exclusions.
 - Migrations: `npm run db:migrate` on every deploy (idempotent).
 - Backups: rely on the managed provider's daily snapshots (≥30 days) and test a restore before launch.
 - Security headers (HSTS, frame denial, nosniff, referrer policy) are set in `next.config.ts`. HTTPS is provided by the host.
