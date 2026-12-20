@@ -1,6 +1,7 @@
 import { and, eq, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db/client";
 import { runDueJobs } from "@/server/jobs";
+import { warmLiveStays } from "@/server/catalog";
 import { registerJobHandlers } from "@/server/jobs-registry";
 import { alertPaidUnconfirmed, reverifyPending } from "@/server/payments/service";
 import { cronAuthorized } from "../auth";
@@ -24,5 +25,6 @@ export async function GET(req: Request) {
   await db.delete(schema.searchCache).where(lt(schema.searchCache.expiresAt, new Date()));
   await db.delete(schema.sessions).where(lt(schema.sessions.expiresAt, new Date()));
   await db.delete(schema.rateLimits).where(lt(schema.rateLimits.windowStart, new Date(Date.now() - 86400_000)));
-  return Response.json({ jobs, payments, alerts, completed: completed.length });
+  const homepage = await warmLiveStays().catch(() => null);
+  return Response.json({ jobs, payments, alerts, completed: completed.length, homepage });
 }

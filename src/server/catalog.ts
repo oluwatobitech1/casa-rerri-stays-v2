@@ -265,8 +265,10 @@ export async function accommodationCategories(): Promise<{ type: string; count: 
 
 /**
  * Live stays for the homepage: a real availability search (2 adults, 2 nights, two weeks out)
- * across every connected source, so prices are genuine quotes for those dates. Cached for
- * 6 hours (10 minutes if a supplier failed) to stay well inside supplier request quotas.
+ * across every connected source, so prices are genuine quotes for those dates.
+ *  - Fresh results are cached for 6 hours (10 minutes if a supplier failed), well inside quotas.
+ *  - The scheduled job (cron tick) refreshes them in the background, so visitors rarely wait.
+ *  - If a fresh search is slow or fails, the last real results (up to 7 days old) are shown.
  */
 export interface LiveStays {
   destination: string;
@@ -275,33 +277,53 @@ export interface LiveStays {
   results: SearchResult[];
 }
 
-export async function liveStays(destination: string, limit = 6): Promise<LiveStays> {
+const LAST_GOOD_TTL_MS = 7 * 86400_000;
+
+export async function liveStays(destination: string, limit = 6, waitMs = 9_000): Promise<LiveStays> {
   const start = new Date();
   start.setUTCDate(start.getUTCDate() + 14);
   const checkIn = start.toISOString().slice(0, 10);
   start.setUTCDate(start.getUTCDate() + 2);
   const checkOut = start.toISOString().slice(0, 10);
   const c: SearchCriteria = { destination, checkIn, checkOut, rooms: 1, adults: 2, children: 0, childAges: [] };
-  const empty: LiveStays = { destination, checkIn, checkOut, results: [] };
+  const dest = destination.toLowerCase();
+  const lastKey = `home:last:${dest}`;
   try {
     const out = await timeout(
       withCache(
-        `home:v1:${destination.toLowerCase()}:${checkIn}`,
+        `home:v1:${dest}:${checkIn}`,
         async () => {
           const r = await searchHotels(c);
           const picked = r.results
             .filter((x) => !x.hotel.isDemo)
             .sort((a, b) => Number(!!b.hotel.photos[0]?.src) - Number(!!a.hotel.photos[0]?.src) || b.hotel.stars - a.hotel.stars)
             .slice(0, limit);
-          return { ...empty, results: picked, ok: r.failures.length === 0 };
+          const value = { destination, checkIn, checkOut, results: picked, ok: r.failures.length === 0 };
+          if (picked.length) {
+            const expiresAt = new Date(Date.now() + LAST_GOOD_TTL_MS);
+            await db
+              .insert(schema.searchCache)
+              .values({ key: lastKey, payload: value as never, expiresAt })
+              .onConflictDoUpdate({ target: schema.searchCache.key, set: { payload: value as never, expiresAt } });
+          }
+          return value;
         },
         (v) => (v.ok ? 6 * 3600_000 : CACHE_TTL_MS),
       ),
-      9_000,
+      waitMs,
       "Homepage stays",
     );
-    return { destination, checkIn, checkOut, results: out.results };
+    if (out.results.length) return { destination, checkIn: out.checkIn, checkOut: out.checkOut, results: out.results };
   } catch {
-    return empty;
+    // fall through to the last real results
   }
+  const last = await db.query.searchCache.findFirst({ where: and(eq(schema.searchCache.key, lastKey), gt(schema.searchCache.expiresAt, new Date())) });
+  const v = last?.payload as LiveStays | undefined;
+  return v?.results?.length ? { destination, checkIn: v.checkIn, checkOut: v.checkOut, results: v.results } : { destination, checkIn, checkOut, results: [] };
+}
+
+/** Called by the scheduled job so the homepage always has fresh real results waiting. */
+export async function warmLiveStays() {
+  const r = await Promise.allSettled([liveStays("Lagos", 6, 25_000), liveStays("Abuja", 3, 25_000)]);
+  return r.map((x) => (x.status === "fulfilled" ? x.value.results.length : -1));
 }

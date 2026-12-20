@@ -1,2 +1,16 @@
+# Netlify build settings. Netlify detects Next.js and adds its Next.js adapter automatically —
+# do not pin or install @netlify/plugin-nextjs by hand.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
 [build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+  # Not credentials: a TLS mode and two public values Next.js puts in the pages on purpose.
+  # Secret scanning stays on for DATABASE_URL, APP_SECRET, DATA_ENCRYPTION_KEY, CRON_SECRET and API keys.
   SECRETS_SCAN_OMIT_KEYS = "DATABASE_SSL,NEXT_PUBLIC_APP_ENV,NEXT_PUBLIC_SITE_URL"
+
+[functions]
+  # PDF fonts and the logo used in vouchers/invoices are read from disk at runtime.
+  included_files = ["assets/**"]
