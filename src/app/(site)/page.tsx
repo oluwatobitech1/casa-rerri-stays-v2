@@ -14,7 +14,8 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { accommodationCategories, featuredHotels, listDestinations, listOffers, listTestimonials, suggestions } from "@/server/catalog";
+import { accommodationCategories, featuredHotels, listDestinations, listOffers, listTestimonials, liveStays, suggestions } from "@/server/catalog";
+import { formatShortDate } from "@/lib/dates";
 import { getSetting } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ const SECURITY = [
 ];
 
 export default async function HomePage() {
-  const [partnerHotels, ownStays, destinations, sugg, offers, testimonials, categories, homepage, contact] = await Promise.all([
+  const [partnerHotels, ownStays, destinations, sugg, offers, testimonials, categories, homepage, contact, liveLagos, liveAbuja] = await Promise.all([
     featuredHotels(3, { source: "partner" }),
     featuredHotels(3, { featuredOnly: false, source: "casa-rerri" }),
     listDestinations(),
@@ -44,7 +45,10 @@ export default async function HomePage() {
     accommodationCategories(),
     getSetting("homepage"),
     getSetting("contact"),
+    liveStays("Lagos"),
+    liveStays("Abuja", 3),
   ]);
+  const live = [liveLagos, liveAbuja].filter((l) => l.results.length > 0);
   const local = destinations.filter((d) => d.country === "Nigeria").slice(0, 6);
   const abroad = destinations.filter((d) => d.country !== "Nigeria");
   const verified = testimonials.filter((t) => t.verified);
@@ -124,6 +128,36 @@ export default async function HomePage() {
       <div id="search" className="container-page relative z-10 -mt-24 scroll-mt-28 lg:-mt-28">
         <HeroSearch suggestions={sugg} types={categories.map((c) => c.type)} />
       </div>
+
+      {/* ── Live stays: real availability and prices from connected sources ── */}
+      {live.map((l, k) => {
+        const q = new URLSearchParams({ destination: l.destination, checkIn: l.checkIn, checkOut: l.checkOut, rooms: "1", adults: "2" }).toString();
+        return (
+          <section key={l.destination} className={k === 0 ? "pt-16 sm:pt-20" : "pt-12 sm:pt-14"} aria-labelledby={`live-${l.destination}`}>
+            <div className="container-page">
+              <Reveal>
+                <SectionHeading
+                  eyebrow={k === 0 ? "Live availability" : undefined}
+                  title={<span id={`live-${l.destination}`}>Hotels in {l.destination}</span>}
+                  intro={`Real prices for 2 adults, ${formatShortDate(l.checkIn)} – ${formatShortDate(l.checkOut)}. Choose your own dates on any hotel.`}
+                  action={
+                    <ButtonLink href={`/search?${q}`} variant="secondary">
+                      See all {l.destination} stays
+                    </ButtonLink>
+                  }
+                />
+              </Reveal>
+              <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {l.results.map((r, i) => (
+                  <Reveal as="li" key={`${r.hotel.source}-${r.hotel.id}`} delay={(i % 3) * 70}>
+                    <FeaturedHotelCard hotel={r.hotel} fromNightly={r.from.nightly} href={`/hotel/${r.hotel.slug}?${q}`} className="h-full" />
+                  </Reveal>
+                ))}
+              </ul>
+            </div>
+          </section>
+        );
+      })}
 
       {/* ── Popular destinations ─────────────────────────────── */}
       <section id="destinations" className="scroll-mt-20 pb-16 pt-16 sm:pb-20 sm:pt-20" aria-labelledby="destinations-title">

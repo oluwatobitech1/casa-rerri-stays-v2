@@ -13,13 +13,14 @@ import { AmenityList } from "./AmenityList";
 import { SourceBadge } from "./SourceBadge";
 
 /** Featured card — homepage. "From" price is per night after markup, before taxes. */
-export function FeaturedHotelCard({ hotel, fromNightly, className }: { hotel: PublicHotel; fromNightly: number; className?: string }) {
-  const href = `/hotel/${hotel.slug}`;
+export function FeaturedHotelCard({ hotel, fromNightly, className, href: link, note = "Before taxes" }: { hotel: PublicHotel; fromNightly: number; className?: string; href?: string; note?: string }) {
+  const href = link ?? `/hotel/${hotel.slug}`;
   return (
     <article className={cn("group relative flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-raised)]", className)}>
       <PhotoSlot photo={hotel.photos[0]!} className="aspect-[4/3]" sizes="(min-width:1024px) 400px, (min-width:640px) 50vw, 100vw">
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           <Badge tone="dark">{hotel.type}</Badge>
+          {hotel.inventory === "supplier" && <SourceBadge source={hotel.inventory} />}
           {hotel.isDemo && <Badge tone="warning">Demonstration</Badge>}
         </div>
       </PhotoSlot>
@@ -41,7 +42,7 @@ export function FeaturedHotelCard({ hotel, fromNightly, className }: { hotel: Pu
         </p>
         {hotel.summary && <p className="line-clamp-2 text-[0.9375rem] text-ink-soft">{hotel.summary}</p>}
         <div className="mt-auto flex items-end justify-between gap-4 border-t border-line pt-4">
-          {fromNightly > 0 ? <PriceDisplay ngn={fromNightly} label="From, per night" note="Before taxes" align="left" size="sm" /> : <span className="text-[0.875rem] text-muted">See rates</span>}
+          {fromNightly > 0 ? <PriceDisplay ngn={fromNightly} label="From, per night" note={note} align="left" size="sm" /> : <span className="text-[0.875rem] text-muted">See rates</span>}
           <ButtonLink href={href} variant="secondary" size="sm" className="relative z-10">
             View details
           </ButtonLink>

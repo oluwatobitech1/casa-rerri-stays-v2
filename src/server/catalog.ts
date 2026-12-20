@@ -98,14 +98,15 @@ function priceHotel(n: NetHotel, c: SearchCriteria, ctx: PricingContext): HotelW
   return { hotel: n.hotel, rooms };
 }
 
-async function withCache<T>(key: string, fn: () => Promise<T>): Promise<T> {
+async function withCache<T>(key: string, fn: () => Promise<T>, ttlMs: number | ((value: T) => number) = CACHE_TTL_MS): Promise<T> {
   const row = await db.query.searchCache.findFirst({ where: and(eq(schema.searchCache.key, key), gt(schema.searchCache.expiresAt, new Date())) });
   if (row) return row.payload as T;
   const value = await fn();
+  const expiresAt = new Date(Date.now() + (typeof ttlMs === "function" ? ttlMs(value) : ttlMs));
   await db
     .insert(schema.searchCache)
-    .values({ key, payload: value as never, expiresAt: new Date(Date.now() + CACHE_TTL_MS) })
-    .onConflictDoUpdate({ target: schema.searchCache.key, set: { payload: value as never, expiresAt: new Date(Date.now() + CACHE_TTL_MS) } });
+    .values({ key, payload: value as never, expiresAt })
+    .onConflictDoUpdate({ target: schema.searchCache.key, set: { payload: value as never, expiresAt } });
   return value;
 }
 
@@ -260,4 +261,47 @@ export async function accommodationCategories(): Promise<{ type: string; count: 
   return [...byType.entries()]
     .sort((a, b) => b[1].length - a[1].length)
     .map(([type, ids], i) => ({ type, count: ids.length, tone: tones[i % tones.length]!, imageUrl: imgs.find((im) => ids.includes(im.propertyId) && im.url)?.url ?? null }));
+}
+
+/**
+ * Live stays for the homepage: a real availability search (2 adults, 2 nights, two weeks out)
+ * across every connected source, so prices are genuine quotes for those dates. Cached for
+ * 6 hours (10 minutes if a supplier failed) to stay well inside supplier request quotas.
+ */
+export interface LiveStays {
+  destination: string;
+  checkIn: string;
+  checkOut: string;
+  results: SearchResult[];
+}
+
+export async function liveStays(destination: string, limit = 6): Promise<LiveStays> {
+  const start = new Date();
+  start.setUTCDate(start.getUTCDate() + 14);
+  const checkIn = start.toISOString().slice(0, 10);
+  start.setUTCDate(start.getUTCDate() + 2);
+  const checkOut = start.toISOString().slice(0, 10);
+  const c: SearchCriteria = { destination, checkIn, checkOut, rooms: 1, adults: 2, children: 0, childAges: [] };
+  const empty: LiveStays = { destination, checkIn, checkOut, results: [] };
+  try {
+    const out = await timeout(
+      withCache(
+        `home:v1:${destination.toLowerCase()}:${checkIn}`,
+        async () => {
+          const r = await searchHotels(c);
+          const picked = r.results
+            .filter((x) => !x.hotel.isDemo)
+            .sort((a, b) => Number(!!b.hotel.photos[0]?.src) - Number(!!a.hotel.photos[0]?.src) || b.hotel.stars - a.hotel.stars)
+            .slice(0, limit);
+          return { ...empty, results: picked, ok: r.failures.length === 0 };
+        },
+        (v) => (v.ok ? 6 * 3600_000 : CACHE_TTL_MS),
+      ),
+      9_000,
+      "Homepage stays",
+    );
+    return { destination, checkIn, checkOut, results: out.results };
+  } catch {
+    return empty;
+  }
 }

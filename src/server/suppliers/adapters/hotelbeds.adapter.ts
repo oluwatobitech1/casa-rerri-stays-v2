@@ -2,6 +2,7 @@ import "server-only";
 import type { PublicHotel, SearchCriteria } from "@/lib/types";
 import { env } from "../../config/server-env";
 import { getSetting } from "../../settings";
+import { withContent } from "./hotelbeds-content";
 import { sha256 } from "../../security/crypto";
 import { httpJson, supplierCall } from "../log";
 import { NotConfiguredError, SupplierError, type CheckRateResult, type SupplierBookingResult, type NetHotel, type NetRate, type NetRoom, type SupplierAdapter } from "../types";
@@ -40,7 +41,7 @@ interface HbHotel {
 
 const configured = () => !!(env().HOTELBEDS_API_KEY && env().HOTELBEDS_SECRET);
 
-function headers() {
+export function headers() {
   const e = env();
   if (!e.HOTELBEDS_API_KEY || !e.HOTELBEDS_SECRET) throw new NotConfiguredError("Hotelbeds");
   const ts = Math.floor(Date.now() / 1000);
@@ -147,21 +148,23 @@ export const hotelbedsAdapter: SupplierAdapter = {
     if (!code) return []; // destination not mapped for Hotelbeds
     const body = { stay: { checkIn: c.checkIn, checkOut: c.checkOut }, occupancies: occupancies(c), destination: { code } };
     const usdPerEur = await usdPerEurNow();
-    return supplierCall({ source: "hotelbeds", operation: "search", request: body, retries: 1 }, async () => {
+    const hotels = await supplierCall({ source: "hotelbeds", operation: "search", request: body, retries: 1 }, async () => {
       const res = await httpJson(`${base()}/hotel-api/1.0/hotels`, { method: "POST", headers: headers(), body: JSON.stringify(body), signal });
       const hotels = ((res.body as { hotels?: { hotels?: HbHotel[] } }).hotels?.hotels ?? []).map((h) => normaliseHotel(h, c, usdPerEur)).filter((h): h is NetHotel => !!h);
       return { result: hotels, raw: res.text };
     });
+    return withContent(hotels);
   },
 
   async getHotel(id, c) {
     const body = { stay: { checkIn: c.checkIn, checkOut: c.checkOut }, occupancies: occupancies(c), hotels: { hotel: [Number(id)] } };
     const usdPerEur = await usdPerEurNow();
-    return supplierCall({ source: "hotelbeds", operation: "getHotel", request: body, retries: 1 }, async () => {
+    const found = await supplierCall({ source: "hotelbeds", operation: "getHotel", request: body, retries: 1 }, async () => {
       const res = await httpJson(`${base()}/hotel-api/1.0/hotels`, { method: "POST", headers: headers(), body: JSON.stringify(body) });
       const h = (res.body as { hotels?: { hotels?: HbHotel[] } }).hotels?.hotels?.[0];
       return { result: h ? normaliseHotel(h, c, usdPerEur) : null, raw: res.text };
     });
+    return found ? (await withContent([found]))[0]! : null;
   },
 
   async checkRate(rateKey, c, ctx) {
