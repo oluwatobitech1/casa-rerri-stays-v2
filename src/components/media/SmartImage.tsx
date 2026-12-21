@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image, { type ImageLoaderProps } from "next/image";
 
 /**
@@ -13,35 +14,39 @@ function unsplashLoader({ src, width, quality }: ImageLoaderProps) {
 }
 
 /**
- * Hotelbeds serves each hotel photo in fixed widths (320, 800, 1024 and 2048 px) from its own
- * CDN. Pick the smallest one that covers the requested width, so phones never download 2048 px.
+ * Hotelbeds photos come from its CDN in fixed widths: the standard 320 px folder and "bigger"
+ * (800 px), which every hotel photo has. Larger folders aren't guaranteed for every picture,
+ * so they aren't used: a broken photo is worse than a slightly softer one.
  */
 const HB = "https://photos.hotelbeds.com/giata/";
-const HB_SIZES: [number, string][] = [
-  [320, ""],
-  [800, "bigger/"],
-  [1024, "xl/"],
-  [2048, "xxl/"],
-];
+const hbPath = (src: string) => src.slice(HB.length).replace(/^(small|medium|bigger|xl|xxl|original)\//, "");
 function hotelbedsLoader({ src, width }: ImageLoaderProps) {
-  const path = src.slice(HB.length).replace(/^(small|medium|bigger|xl|xxl|original)\//, "");
-  const folder = (HB_SIZES.find(([w]) => w >= width) ?? HB_SIZES[HB_SIZES.length - 1]!)[1];
-  return `${HB}${folder}${path}`;
+  return `${HB}${width <= 320 ? "" : "bigger/"}${hbPath(src)}`;
 }
 
+/**
+ * If a photo fails to load, try once more at the standard size (Hotelbeds), then hide it so the
+ * card's colour panel shows instead of a broken-image icon and stray alt text.
+ */
 export function SmartImage({ src, alt, sizes, priority, className }: { src: string; alt: string; sizes: string; priority?: boolean; className?: string }) {
+  const [failed, setFailed] = useState(0);
   const unsplash = src.startsWith("https://images.unsplash.com/");
   const hotelbeds = src.startsWith(HB);
+  if (failed >= 2 || (failed === 1 && !hotelbeds)) return null;
+  const retry = failed === 1 && hotelbeds;
   return (
     <Image
-      src={src}
+      key={retry ? "retry" : "first"}
+      src={retry ? `${HB}${hbPath(src)}` : src}
       alt={alt}
       sizes={sizes}
       priority={priority}
-      className={className}
+      className={`${className ?? ""} text-transparent`}
       fill
       quality={unsplash ? 62 : 75}
-      loader={unsplash ? unsplashLoader : hotelbeds ? hotelbedsLoader : undefined}
+      unoptimized={retry}
+      loader={retry ? undefined : unsplash ? unsplashLoader : hotelbeds ? hotelbedsLoader : undefined}
+      onError={() => setFailed((n) => n + 1)}
     />
   );
 }
