@@ -3,17 +3,18 @@ import type { PublicHotel, SearchCriteria } from "@/lib/types";
 import { env } from "../../config/server-env";
 import { getSetting } from "../../settings";
 import { withContent } from "./hotelbeds-content";
+import { resolveDestination } from "./hotelbeds-destinations";
 import { sha256 } from "../../security/crypto";
 import { httpJson, supplierCall } from "../log";
 import { NotConfiguredError, SupplierError, type CheckRateResult, type SupplierBookingResult, type NetHotel, type NetRate, type NetRoom, type SupplierAdapter } from "../types";
 import { evenNightly, mapBoard, nonRefundablePolicy, parseMap, policyFromTiers } from "./shared";
 
 /**
- * Hotelbeds APItude (Booking API 1.0) — built to the published API reference.
- * AWAITING CREDENTIALS: not yet exercised against the Hotelbeds test
- * environment. Needs HOTELBEDS_API_KEY, HOTELBEDS_SECRET and
- * HOTELBEDS_DESTINATIONS (our destination id → Hotelbeds destination code).
- * The account currency must be NGN or USD.
+ * Hotelbeds APItude (Booking API 1.0). Search and hotel pages are working against the
+ * Hotelbeds test environment; booking (checkRate/book/cancel) is built to the API reference
+ * and still to be exercised. Needs HOTELBEDS_API_KEY and HOTELBEDS_SECRET. Cities are matched
+ * to Hotelbeds destinations automatically (hotelbeds-destinations.ts); HOTELBEDS_DESTINATIONS
+ * (city:CODE pairs) can override. Prices in NGN or USD, or EUR at the admin-set rate.
  */
 
 interface HbRate {
@@ -144,8 +145,8 @@ export const hotelbedsAdapter: SupplierAdapter = {
   isConfigured: configured,
 
   async search(c, signal) {
-    const code = parseMap(process.env.HOTELBEDS_DESTINATIONS)[c.destination.trim().toLowerCase()];
-    if (!code) return []; // destination not mapped for Hotelbeds
+    const code = await resolveDestination(c.destination, parseMap(process.env.HOTELBEDS_DESTINATIONS));
+    if (!code) return []; // Hotelbeds has no destination matching what was typed
     const body = { stay: { checkIn: c.checkIn, checkOut: c.checkOut }, occupancies: occupancies(c), destination: { code } };
     const usdPerEur = await usdPerEurNow();
     const hotels = await supplierCall({ source: "hotelbeds", operation: "search", request: body, retries: 1 }, async () => {
