@@ -1,6 +1,6 @@
 import type { PhotoRef } from "@/lib/types";
 import { cn } from "@/lib/cn";
-import { SmartImage } from "./SmartImage";
+import { MissingPhoto, SmartImage } from "./SmartImage";
 
 const TONES: Record<PhotoRef["tone"], string> = {
   dusk: "linear-gradient(165deg,#173a7a,#061338)",
@@ -14,7 +14,8 @@ const TONES: Record<PhotoRef["tone"], string> = {
 /**
  * Every property, room, destination and offer image renders through PhotoSlot.
  * Photos are responsive and lazy-loaded (except `priority` ones above the fold);
- * a slot without a photo shows a plain brand-colour background until one is uploaded.
+ * a slot without a photo shows a brand-colour background (supplier hotels: navy, with the
+ * hotel's name), which also shows through if a photo fails to load.
  */
 export function PhotoSlot({
   photo,
@@ -33,6 +34,8 @@ export function PhotoSlot({
 }) {
   return (
     <div className={cn("relative overflow-hidden bg-linen", className)} style={photo.src ? undefined : { backgroundImage: TONES[photo.tone] ?? TONES.linen }}>
+      {/* A hotel with no photo gets a branded panel with its name (SmartImage does the same if a photo fails). */}
+      {!photo.src && photo.tone === "dusk" && <MissingPhoto name={photo.alt} />}
       {photo.src && <SmartImage src={photo.src} alt={photo.alt} sizes={sizes} priority={priority} className="object-cover" />}
       {children}
     </div>

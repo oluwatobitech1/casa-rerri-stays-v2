@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Building2 } from "lucide-react";
 import Image, { type ImageLoaderProps } from "next/image";
 
 /**
@@ -25,14 +26,14 @@ function hotelbedsLoader({ src, width }: ImageLoaderProps) {
 }
 
 /**
- * If a photo fails to load, try once more at the standard size (Hotelbeds), then hide it so the
- * card's colour panel shows instead of a broken-image icon and stray alt text.
+ * If a photo fails to load, try once more at the standard size (Hotelbeds), then show the
+ * navy name panel instead of a broken-image icon and stray alt text.
  */
 export function SmartImage({ src, alt, sizes, priority, className }: { src: string; alt: string; sizes: string; priority?: boolean; className?: string }) {
   const [failed, setFailed] = useState(0);
   const unsplash = src.startsWith("https://images.unsplash.com/");
   const hotelbeds = src.startsWith(HB);
-  if (failed >= 2 || (failed === 1 && !hotelbeds)) return null;
+  if (failed >= 2 || (failed === 1 && !hotelbeds)) return <MissingPhoto name={alt} />;
   const retry = failed === 1 && hotelbeds;
   return (
     <Image
@@ -48,5 +49,17 @@ export function SmartImage({ src, alt, sizes, priority, className }: { src: stri
       loader={retry ? undefined : unsplash ? unsplashLoader : hotelbeds ? hotelbedsLoader : undefined}
       onError={() => setFailed((n) => n + 1)}
     />
+  );
+}
+
+/** Navy panel with the hotel's name: for hotels whose supplier sent no photo, or whose photo won't load. */
+export function MissingPhoto({ name }: { name: string }) {
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-[linear-gradient(165deg,#173a7a,#061338)] p-6 text-center" aria-hidden>
+      <div>
+        <Building2 className="mx-auto size-9 text-gold/70" strokeWidth={1.4} />
+        <p className="mt-2 line-clamp-2 font-[family-name:var(--font-display)] text-[1.25rem] font-medium leading-tight text-white/85">{name}</p>
+      </div>
+    </div>
   );
 }

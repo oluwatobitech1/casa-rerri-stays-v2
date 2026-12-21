@@ -70,11 +70,15 @@ async function fetchContent(codes: string[]): Promise<Record<string, HotelConten
   const { headers } = await import("./hotelbeds.adapter");
   for (let i = 0; i < codes.length; i += BATCH) {
     const batch = codes.slice(i, i + BATCH);
-    const url = `${env().HOTELBEDS_API_BASE}/hotel-content-api/1.0/hotels?codes=${batch.join(",")}&fields=all&language=ENG&from=1&to=${batch.length}&useSecondaryLanguage=false`;
-    const hotels = await supplierCall({ source: "hotelbeds", operation: "content", request: { codes: batch } }, async () => {
-      const res = await httpJson(url, { headers: headers(), timeoutMs: BUDGET_MS });
-      return { result: ((res.body as { hotels?: HbContentHotel[] })?.hotels ?? []) as HbContentHotel[], raw: res.text };
-    });
+    // Ask only for the fields we show (much smaller replies); if Hotelbeds rejects the list, ask for all.
+    const url = (fields: string) =>
+      `${env().HOTELBEDS_API_BASE}/hotel-content-api/1.0/hotels?codes=${batch.join(",")}&fields=${fields}&language=ENG&from=1&to=${batch.length}&useSecondaryLanguage=false`;
+    const call = (fields: string) =>
+      supplierCall({ source: "hotelbeds", operation: "content", request: { codes: batch, fields } }, async () => {
+        const res = await httpJson(url(fields), { headers: headers(), timeoutMs: BUDGET_MS });
+        return { result: ((res.body as { hotels?: HbContentHotel[] })?.hotels ?? []) as HbContentHotel[], raw: res.text };
+      });
+    const hotels = await call("name,description,address,city,images").catch(() => call("all"));
     for (const h of hotels) out[String(h.code)] = toContent(h);
     // remember hotels with no content too, so they aren't requested on every search
     for (const c of batch) out[c] ??= { photos: [], roomPhotos: {}, description: [], address: "" };
@@ -109,14 +113,14 @@ async function contentFor(codes: string[]): Promise<Record<string, HotelContent>
 export function applyContent(n: NetHotel, c: HotelContent | undefined): NetHotel {
   if (!c) return n;
   const hotel = { ...n.hotel };
-  if (c.photos.length) hotel.photos = c.photos.map((p) => ({ src: p.src, alt: p.alt, tone: "linen" as const }));
+  if (c.photos.length) hotel.photos = c.photos.map((p) => ({ src: p.src, alt: p.alt, tone: "dusk" as const }));
   if (c.description.length) {
     hotel.description = c.description;
     const first = c.description[0]!;
     hotel.summary = first.length > 180 ? `${first.slice(0, 177).replace(/\s+\S*$/, "")}…` : first;
   }
   if (c.address) hotel.address = c.address;
-  const rooms = n.rooms.map((r) => (c.roomPhotos[r.id] ? { ...r, photo: { src: c.roomPhotos[r.id], alt: r.name, tone: "linen" as const } } : r));
+  const rooms = n.rooms.map((r) => (c.roomPhotos[r.id] ? { ...r, photo: { src: c.roomPhotos[r.id], alt: r.name, tone: "dusk" as const } } : r));
   return { hotel, rooms };
 }
 

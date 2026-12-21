@@ -99,7 +99,7 @@ export function normaliseHotel(h: HbHotel, c: SearchCriteria, usdPerEur = 0): Ne
     facilities: [],
     checkInFrom: "",
     checkOutUntil: "",
-    photos: [{ alt: h.name, tone: "linen" }],
+    photos: [{ alt: h.name, tone: "dusk" }],
     isDemo: false,
   };
   const rooms: NetRoom[] = h.rooms.map((r) => ({
