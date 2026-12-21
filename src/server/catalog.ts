@@ -264,41 +264,58 @@ export async function accommodationCategories(): Promise<{ type: string; count: 
 }
 
 /**
- * Live stays for the homepage: a real availability search (2 adults, 2 nights, two weeks out)
- * across every connected source, so prices are genuine quotes for those dates.
+ * Live stays for the homepage: real availability searches (2 adults, 2 nights) across every
+ * connected source, so each price is a genuine quote for the dates shown with it.
+ *  - Searches two weeks out first; if that finds fewer hotels than needed, the following weeks
+ *    fill the rest (each hotel keeps its own dates).
  *  - Fresh results are cached for 6 hours (10 minutes if a supplier failed), well inside quotas.
  *  - The scheduled job (cron tick) refreshes them in the background, so visitors rarely wait.
  *  - If a fresh search is slow or fails, the last real results (up to 7 days old) are shown.
  */
-export interface LiveStays {
-  destination: string;
+export interface LiveStay extends SearchResult {
   checkIn: string;
   checkOut: string;
-  results: SearchResult[];
+}
+export interface LiveStays {
+  destination: string;
+  results: LiveStay[];
 }
 
 const LAST_GOOD_TTL_MS = 7 * 86400_000;
+const isoInDays = (days: number) => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
 
 export async function liveStays(destination: string, limit = 6, waitMs = 9_000): Promise<LiveStays> {
-  const start = new Date();
-  start.setUTCDate(start.getUTCDate() + 14);
-  const checkIn = start.toISOString().slice(0, 10);
-  start.setUTCDate(start.getUTCDate() + 2);
-  const checkOut = start.toISOString().slice(0, 10);
-  const c: SearchCriteria = { destination, checkIn, checkOut, rooms: 1, adults: 2, children: 0, childAges: [] };
   const dest = destination.toLowerCase();
-  const lastKey = `home:last:${dest}`;
+  const lastKey = `home:last2:${dest}`;
+  const firstIn = isoInDays(14);
   try {
     const out = await timeout(
       withCache(
-        `home:v1:${dest}:${checkIn}`,
+        `home:v2:${dest}:${limit}:${firstIn}`,
         async () => {
-          const r = await searchHotels(c);
-          const picked = r.results
-            .filter((x) => !x.hotel.isDemo)
-            .sort((a, b) => Number(!!b.hotel.photos[0]?.src) - Number(!!a.hotel.photos[0]?.src) || b.hotel.stars - a.hotel.stars)
-            .slice(0, limit);
-          const value = { destination, checkIn, checkOut, results: picked, ok: r.failures.length === 0 };
+          const picked: LiveStay[] = [];
+          const seen = new Set<string>();
+          let ok = true;
+          for (const offset of [14, 21, 28]) {
+            if (picked.length >= limit) break;
+            const checkIn = isoInDays(offset);
+            const checkOut = isoInDays(offset + 2);
+            const r = await searchHotels({ destination, checkIn, checkOut, rooms: 1, adults: 2, children: 0, childAges: [] });
+            if (r.failures.length) ok = false;
+            const fresh = r.results
+              .filter((x) => !x.hotel.isDemo && !seen.has(`${x.hotel.source}:${x.hotel.id}`))
+              .sort((a, b) => Number(!!b.hotel.photos[0]?.src) - Number(!!a.hotel.photos[0]?.src) || b.hotel.stars - a.hotel.stars);
+            for (const x of fresh) {
+              if (picked.length >= limit) break;
+              seen.add(`${x.hotel.source}:${x.hotel.id}`);
+              picked.push({ ...x, checkIn, checkOut });
+            }
+          }
+          const value = { destination, results: picked, ok };
           if (picked.length) {
             const expiresAt = new Date(Date.now() + LAST_GOOD_TTL_MS);
             await db
@@ -313,13 +330,13 @@ export async function liveStays(destination: string, limit = 6, waitMs = 9_000):
       waitMs,
       "Homepage stays",
     );
-    if (out.results.length) return { destination, checkIn: out.checkIn, checkOut: out.checkOut, results: out.results };
+    if (out.results.length) return { destination, results: out.results };
   } catch {
     // fall through to the last real results
   }
   const last = await db.query.searchCache.findFirst({ where: and(eq(schema.searchCache.key, lastKey), gt(schema.searchCache.expiresAt, new Date())) });
   const v = last?.payload as LiveStays | undefined;
-  return v?.results?.length ? { destination, checkIn: v.checkIn, checkOut: v.checkOut, results: v.results } : { destination, checkIn, checkOut, results: [] };
+  return { destination, results: v?.results ?? [] };
 }
 
 /** Called by the scheduled job so the homepage always has fresh real results waiting. */
